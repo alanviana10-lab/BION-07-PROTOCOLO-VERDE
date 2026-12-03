@@ -78,8 +78,8 @@ Fonts.load();
 
 /* ===================== CONFIG (balanceamento) ===================== */
 const CONFIG = {
-  version: 'v1.8.0',
-  phasesAvailable: 4,   // fases já implementadas
+  version: 'v2.0.0',
+  phasesAvailable: 6,   // fases já implementadas
   world: { height: 360, minW: 480, maxW: 800, portraitW: 480, gravity: 1500, maxFall: 720, groundY: 300 },
   render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25 },
   // Dificuldade atual (seleção chega na Etapa 3). Etapa 1 usa "veterano".
@@ -129,6 +129,7 @@ const CONFIG = {
     runner:  { w: 18, h: 26, hp: 2, speed: 150, triggerDist: 300, windup: 0.35, chargeTime: 1.6, recover: 0.6, contactDmg: 1, score: 150 },
     drone:   { w: 22, h: 16, hp: 2, speed: 70, range: 340, fireRate: 2.2, telegraph: 0.4, bulletSpeed: 165, bulletLife: 3, keepDist: 110, hoverAmp: 10, contactDmg: 1, score: 150 },
     shield:  { w: 20, h: 34, hp: 5, speed: 32, range: 320, fireRate: 2.3, telegraph: 0.45, bulletSpeed: 175, bulletLife: 3, maxAimDeg: 25, keepDist: 80, turnDelay: 0.45, contactDmg: 1, score: 200 },
+    bomber:  { w: 26, h: 18, hp: 3, speed: 85, range: 360, dropRate: 2.2, telegraph: 0.5, blast: 28, contactDmg: 1, score: 200 },
     turret:  { w: 22, h: 22, hp: 5, range: 380, fireRate: 2.6, telegraph: 0.55, burst: 3, burstGap: 0.16, bulletSpeed: 170, bulletLife: 3, turnSpeed: 3, contactDmg: 0, score: 200 }
   },
   lasers: { warn: 0.5, dmg: 1, halfW: 4 },   // barreiras laser da Fase 2 (ciclo definido em cada barreira)
@@ -137,6 +138,19 @@ const CONFIG = {
     mine:  { tele: 0.5, count: 3, gap: 0.3, bounce: 0.6, bounces: 3, fuse: 3.2, radius: 34 },
     ray:   { warn: 0.8, active: 0.55, width: 22, count: 3 },   // aviso visual de 0,8 s antes de cada raio
     spray: { tele: 0.5, count: 3, speed: 160, spreadA: 0.35 }
+  },
+  conveyor: 70,                                       // velocidade das esteiras (Fase 5)
+  press: { warn: 0.6, down: 0.12, hold: 0.35, rise: 0.45 },  // prensas hidráulicas (Fase 5)
+  assembler: {
+    name: 'ASSEMBLER-PRIME', hp: 240, score: 9000, railY: 62, coreY: 104, restY: 168, idleTime: 1.1, rageSpeed: 1.35, maxAdds: 3, contactDmg: 1,
+    slam: { tele: 0.75, down: 0.14, up: 0.55, width: 54 },
+    weld: { tele: 0.85, active: 0.5 }
+  },
+  omega: {
+    name: 'VÍRUS-OMEGA', hp: 340, score: 15000, y: 150, idleTime: 1.0, rageSpeed: 1.35, nodes: 3, nodeR: 56, maxAdds: 3, contactDmg: 1,
+    spiral: { tele: 0.7, dur: 2.2, rate: 0.11, speed: 105 },
+    beam: { tele: 0.9, active: 0.5 },
+    ring: { tele: 0.7, count: 14, speed: 120 }
   },
   wyrm: {
     name: 'CRYO-WYRM', hp: 180, score: 8000, segs: 11, spacing: 15, idleTime: 1.1, rageSpeed: 1.4, contactDmg: 1,
@@ -287,7 +301,15 @@ const I18N = {
     '+1 VIDA': '+1 LIFE', 'Obrigado pelo apoio!': 'Thanks for your support!', 'ARMA ESPECIAL': 'SPECIAL WEAPON', 'MUNIÇÃO': 'AMMO', ' RECARREGADA': ' RELOADED',
     'BOMBAS +': 'BOMBS +', 'REPARO +': 'REPAIR +', 'BLINDAGEM +': 'ARMOR +', 'MUNIÇÃO ESGOTADA': 'OUT OF AMMO', '-1 VIDA': '-1 LIFE',
     'REFORÇOS!': 'REINFORCEMENTS!', 'ANÚNCIO INDISPONÍVEL': 'AD UNAVAILABLE', 'VIDA': 'HEALTH', 'INIMIGOS': 'ENEMIES', 'CADÊNCIA': 'FIRE RATE', 'RECORDE ': 'BEST ',
-    'EFEITOS REDUZIDOS': 'REDUCED EFFECTS', 'GELEIRA CRIOGÊNICA': 'CRYOGENIC GLACIER', 'GELO ESCORREGADIO': 'SLIPPERY ICE',
+    'EFEITOS REDUZIDOS': 'REDUCED EFFECTS', 'FÁBRICA ORBITAL': 'ORBITAL FACTORY', 'CORAÇÃO DO VÍRUS': 'HEART OF THE VIRUS',
+    'O vírus assumiu a fábrica orbital': 'The virus took over the orbital factory', 'O coração do vírus aguarda no ciberespaço': 'The heart of the virus awaits in cyberspace',
+    'ESTEIRAS': 'CONVEYOR BELTS', 'Elas empurram você: cuidado na direção contrária': 'They push you: careful when going against them',
+    'PRENSAS HIDRÁULICAS': 'HYDRAULIC PRESSES', 'A luz laranja avisa antes de descer': 'The orange light flashes before they slam',
+    'DRONE BOMBARDEIRO': 'BOMBER DRONE', 'A marca no chão mostra onde a bomba vai cair': 'The mark on the ground shows where the bomb will land',
+    'Mire para cima: o núcleo fica no trilho do teto': 'Aim up: its core rides the ceiling rail', 'PLATAFORMAS INSTÁVEIS': 'UNSTABLE PLATFORMS',
+    'Elas piscam antes de sumir': 'They flicker before vanishing', 'Leve o mecha até o coração do vírus': 'Take the mech to the heart of the virus',
+    'Os nós em órbita bloqueiam tiros: mire no núcleo': 'Orbiting nodes block shots: aim for the core', 'PRODUÇÃO MÁXIMA!': 'MAXIMUM OUTPUT!',
+    ' ACELERA A LINHA': ' SPEEDS UP THE LINE', 'PROTOCOLO OMEGA!': 'OMEGA PROTOCOL!', 'O VÍRUS ESTÁ INSTÁVEL': 'THE VIRUS IS UNSTABLE', 'VÍRUS ELIMINADO!': 'VIRUS ELIMINATED!', 'VÍRUS-OMEGA': 'VIRUS-OMEGA', 'GELEIRA CRIOGÊNICA': 'CRYOGENIC GLACIER', 'GELO ESCORREGADIO': 'SLIPPERY ICE',
     'Freie antes da beira dos poços': 'Brake before the edge of pits', 'SOLDADO ESCUDEIRO': 'SHIELD TROOPER',
     'O escudo bloqueia tiros de frente: use bomba, faca ou ataque por trás': 'Shields block frontal shots: use bombs, the knife or hit from behind',
     'ESTALACTITES': 'ICICLES', 'Elas tremem antes de cair': 'They shake before they fall', 'Mísseis passam por cima dos escudos': 'Missiles fly over shields',
@@ -596,6 +618,8 @@ const Music = {
     2:        { bpm: 118, key: 50, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.o.x.o.x.o.x.o.', arp: 'x.xxx.xxx.xxx.xx', arpWave: 'square', arpCut: 1800, pad: true },
     3:        { bpm: 124, key: 52, prog: [[0, 'm'], [-4, 'M'], [5, 'm'], [7, 'M']], kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxoxxxoxxxoxxxox', arp: 'x.x.xx.xx.x.xx.x', arpWave: 'sawtooth', arpCut: 1500, pad: true },
     4:        { bpm: 108, key: 54, prog: [[0, 'm'], [3, 'M'], [-2, 'M'], [-4, 'M']], kick: 'x.......x..x....', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x...x...x...x.o.', arp: 'x.xx.xx.x.xx.xx.', arpWave: 'sine', arpCut: 5000, pad: true },
+    5:        { bpm: 116, key: 55, prog: [[0, 'm'], [-2, 'M'], [-4, 'M'], [-5, 'M']], kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: 'xo..xo..xo..xo.o', arp: 'x..x..x.x..x..x.', arpWave: 'square', arpCut: 2000, pad: true },
+    6:        { bpm: 128, key: 50, prog: [[0, 'm'], [1, 'M'], [-2, 'M'], [-5, 'm']], kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxoxxxoxxxoxxxox', arp: 'x.xxx.xxx.xxx.xx', arpWave: 'sawtooth', arpCut: 2600, pad: true },
     boss:     { bpm: 140, key: 49, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], kick: 'x...x...x...x...', snare: '....x.......x.x.', hat: 'xxxxxxxxxxxxxxxx', bass: 'xoxoxoxoxoxoxoxo', arp: 'xxxxxxxxxxxxxxxx', arpWave: 'sawtooth', arpCut: 2200, pad: false }
   },
   enabled() { return Save.data.config.musica !== false; },
@@ -764,12 +788,20 @@ const Render = {
     4: { sky: [[0, '#02060f'], [0.45, '#0a1c38'], [0.8, '#12385a'], [1, '#1d5a78']], moon: '160,230,255', moonCore: '220,250,255',
          ground: ['#1f4a66', '#10283c', '#06111c'], edgeGlow: 'rgba(170,235,255,0.22)', edge: 'rgba(220,250,255,0.95)', groundLines: 'rgba(120,190,230,0.35)',
          grass: null, block: ['#1a3a52', '#2a5878', 'rgba(170,235,255,0.7)', 'rgba(140,200,240,0.6)'],
-         plat: ['#183650', '#2f6a8e', 'rgba(150,220,255,0.25)', 'rgba(210,245,255,0.95)'], vines: false, embers: false }
+         plat: ['#183650', '#2f6a8e', 'rgba(150,220,255,0.25)', 'rgba(210,245,255,0.95)'], vines: false, embers: false },
+    5: { sky: [[0, '#04030c'], [0.5, '#0e0b24'], [0.85, '#1c1636'], [1, '#2a1f3a']], moon: '255,200,90', moonCore: '255,230,160',
+         ground: ['#2a2638', '#16131f', '#08070c'], edgeGlow: 'rgba(255,200,80,0.2)', edge: 'rgba(255,215,120,0.95)', groundLines: 'rgba(140,120,170,0.45)',
+         grass: null, block: ['#24203a', '#3a3358', 'rgba(255,200,80,0.7)', 'rgba(150,130,200,0.6)'],
+         plat: ['#221d36', '#3d3462', 'rgba(255,190,80,0.25)', 'rgba(255,215,120,0.95)'], vines: false, embers: false },
+    6: { sky: [[0, '#020805'], [0.5, '#05140c'], [0.85, '#0c2414'], [1, '#163a1c']], moon: '80,255,140', moonCore: '180,255,200',
+         ground: ['#0c2a16', '#06160b', '#020805'], edgeGlow: 'rgba(80,255,140,0.22)', edge: 'rgba(150,255,180,0.95)', groundLines: 'rgba(60,200,110,0.4)',
+         grass: null, block: ['#0e2a18', '#174528', 'rgba(80,255,140,0.7)', 'rgba(60,200,110,0.6)'],
+         plat: ['#0c2414', '#1a4a2a', 'rgba(80,255,140,0.25)', 'rgba(160,255,190,0.95)'], vines: false, embers: false }
   },
   T() { return this.themes[this.theme] || this.themes[1]; },
   setTheme(n) { if (this.theme !== n) { this.theme = n; this.buildBackgrounds(); } },
   buildBackgrounds() {
-    if (this.theme === 2) this.buildIndustrial(); else if (this.theme === 3) this.buildCave(); else if (this.theme === 4) this.buildGlacier(); else this.buildJungle();
+    if (this.theme === 2) this.buildIndustrial(); else if (this.theme === 3) this.buildCave(); else if (this.theme === 4) this.buildGlacier(); else if (this.theme === 5) this.buildOrbital(); else if (this.theme === 6) this.buildCyber(); else this.buildJungle();
     this.skyGrad = null; this.groundGrad = null;
   },
   buildGlacier() {
@@ -811,6 +843,60 @@ const Render = {
     g.strokeStyle = 'rgba(200,245,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - w * 0.1, base); g.lineTo(x - w * 0.05, top + 16); g.stroke();
     g.save(); g.shadowColor = '#9ff8ff'; g.shadowBlur = 10; g.fillStyle = 'rgba(200,250,255,0.85)';
     g.beginPath(); g.moveTo(x, top - 8); g.lineTo(x + 3, top - 2); g.lineTo(x, top + 3); g.lineTo(x - 3, top - 2); g.closePath(); g.fill(); g.restore();
+  },
+  buildOrbital() {
+    const TW = this.TW;
+    this.bgFar = this.makeLayer((g, rnd) => {
+      for (let i = 0; i < 170; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + rnd() * 0.6})`; const s = rnd() < 0.1 ? 1.6 : 0.9; g.fillRect(rnd() * TW, rnd() * 270, s, s); }
+      const px = 520, py = 110, pr = 70;
+      const pg = g.createRadialGradient(px - 25, py - 25, 10, px, py, pr);
+      pg.addColorStop(0, '#f2c27a'); pg.addColorStop(0.6, '#a0562e'); pg.addColorStop(1, '#3a1a20');
+      g.fillStyle = pg; g.beginPath(); g.arc(px, py, pr, 0, 6.28); g.fill();
+      g.strokeStyle = 'rgba(255,215,150,0.5)'; g.lineWidth = 3; g.beginPath(); g.ellipse(px, py, pr * 1.65, pr * 0.3, -0.25, 0, 6.28); g.stroke();
+      for (let i = 0; i < 12; i++) {
+        const x = rnd() * TW, w = 40 + rnd() * 80, h = 30 + rnd() * 100;
+        for (const ox of [-TW, 0, TW]) {
+          g.fillStyle = '#141024'; g.fillRect(x + ox, 300 - h, w, h);
+          g.fillStyle = 'rgba(255,200,90,0.5)'; for (let k = 0; k < 4; k++) g.fillRect(x + ox + 6 + k * ((w - 12) / 4), 300 - h + 8, 3, 2);
+        }
+      }
+    }, 101);
+    this.bgMid = this.makeLayer((g, rnd) => {
+      for (let i = 0; i < 6; i++) { const x = rnd() * TW, h = 130 + rnd() * 110, s = rnd() * 1000; for (const ox of [-TW, 0, TW]) this.girder(g, x + ox, h, s); }
+      for (let i = 0; i < 3; i++) { const x = 60 + rnd() * (TW - 120), h = 180 + rnd() * 50; for (const ox of [-TW, 0, TW]) this.lattice(g, x + ox, h, '#1e1836', 'rgba(255,200,90,0.9)'); }
+    }, 113);
+    this.flies = [];
+    const rnd = Util.mulberry(131);
+    for (let i = 0; i < 34; i++) this.flies.push({ x: rnd() * TW, y: rnd() * 280, ph: rnd() * 6.28, f: 0.3 + rnd() * 0.4, c: rnd() < 0.6 ? '#ffe2a0' : '#c8b8ff', s: 0.7 + rnd() * 1.1, rise: 6 + rnd() * 10 });
+  },
+  buildCyber() {
+    const TW = this.TW;
+    this.bgFar = this.makeLayer((g, rnd) => {
+      g.strokeStyle = 'rgba(80,255,140,0.14)'; g.lineWidth = 1; g.beginPath();
+      for (let i = 0; i < 9; i++) { const y = 190 + i * i * 1.4; g.moveTo(0, y); g.lineTo(TW, y); }
+      for (let x = 0; x < TW; x += 40) { g.moveTo(x, 190); g.lineTo(x, 300); }
+      g.stroke();
+      for (let i = 0; i < 16; i++) {
+        const x = rnd() * TW, w = 18 + rnd() * 40, h = 60 + rnd() * 150;
+        for (const ox of [-TW, 0, TW]) {
+          g.fillStyle = '#04110a'; g.fillRect(x + ox, 300 - h, w, h);
+          for (let y = 300 - h + 6; y < 296; y += 8) for (let xx = x + ox + 3; xx < x + ox + w - 3; xx += 6) if (rnd() < 0.22) { g.fillStyle = rnd() < 0.15 ? 'rgba(255,42,223,0.5)' : 'rgba(80,255,140,0.4)'; g.fillRect(xx, y, 3, 4); }
+        }
+      }
+    }, 151);
+    this.bgMid = this.makeLayer((g, rnd) => {
+      for (let i = 0; i < 7; i++) {
+        const x = rnd() * TW, h = 140 + rnd() * 120, w = 10 + rnd() * 10;
+        for (const ox of [-TW, 0, TW]) {
+          g.fillStyle = '#062010'; g.fillRect(x + ox - w / 2, 300 - h, w, h);
+          g.save(); g.shadowColor = '#50ff8c'; g.shadowBlur = 8; g.fillStyle = 'rgba(80,255,140,0.75)'; g.fillRect(x + ox - 1, 300 - h, 2, h); g.restore();
+          g.save(); g.shadowColor = '#ff2adf'; g.shadowBlur = 10; g.fillStyle = 'rgba(255,42,223,0.9)'; g.fillRect(x + ox - 3, 300 - h - 4, 6, 4); g.restore();
+        }
+      }
+    }, 163);
+    this.flies = [];
+    const rnd = Util.mulberry(171);
+    for (let i = 0; i < 46; i++) this.flies.push({ x: rnd() * TW, y: rnd() * 300, ph: rnd() * 6.28, f: 0.3 + rnd() * 0.45, c: rnd() < 0.8 ? '#6dffa0' : '#ff6ae0', s: 0.8 + rnd() * 1.1, fall: 30 + rnd() * 40 });
   },
   buildCave() {
     const TW = this.TW;
@@ -1054,7 +1140,7 @@ const Render = {
   },
   // névoa colorida rente ao chão, com leve movimento
   drawGroundFog(camX, t) {
-    const T = this.T(), col = this.theme === 2 ? '255,140,60' : (this.theme === 3 ? '255,40,120' : (this.theme === 4 ? '200,240,255' : '63,246,255'));
+    const T = this.T(), col = this.theme === 2 ? '255,140,60' : (this.theme === 3 ? '255,40,120' : (this.theme === 4 ? '200,240,255' : (this.theme === 5 ? '255,200,90' : (this.theme === 6 ? '80,255,140' : '63,246,255'))));
     const L = camX - 20, Wd = View.worldW + 40;
     ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(0, 238, 0, 302);
@@ -1184,6 +1270,7 @@ const Physics = {
     }
     if (!ignoreOW && b.vy >= 0 && !b.onGround) {
       for (const p of this.oneways) {
+        if (p.off) continue;
         if (b.x + hw > p.x && b.x - hw < p.x + p.w && prevY <= p.y + 0.01 && b.y >= p.y) {
           b.y = p.y; b.vy = 0; b.onGround = true; b.groundType = 'oneway'; b.groundRef = p; break;
         }
@@ -1220,7 +1307,7 @@ const Pools = {
     const arr = this.bullets, n = arr.length;
     for (let k = 0; k < n; k++) {
       const i = (this.bCursor + k) % n;
-      if (!arr[i].on) { this.bCursor = i + 1; const b = arr[i]; Object.assign(b, props); b.on = true; return b; }
+      if (!arr[i].on) { this.bCursor = i + 1; const b = arr[i]; b.grav = 0; b.kind = null; b.pierce = false; b.hits = null; Object.assign(b, props); b.on = true; return b; }
     }
     return null;
   },
@@ -1648,7 +1735,7 @@ const Player = {
 
   trackSafe() {
     const g = this.groundRef;
-    if (this.onGround && g && !g.mover && g.kind !== 'ceiling') this.safe = { ref: g, x: this.x };
+    if (this.onGround && g && !g.mover && !g.glitch && g.kind !== 'ceiling') this.safe = { ref: g, x: this.x };
   },
   fallInPit() {
     const s = this.safe;
@@ -1900,7 +1987,7 @@ const Enemies = {
   list: [],
   create(type, x, y) {
     const c = CONFIG.enemies[type];
-    const e = { type, x, y, vx: 0, vy: 0, w: c.w, h: c.h, hp: Math.ceil(c.hp * Game.diff.enemyHpMul), flameCd: 0, aimA: Math.PI, burstLeft: 0, shotT: 0, facing: -1, flash: 0, state: 'idle', t: 0, fireT: c.fireRate ? c.fireRate * 0.7 : 0, onGround: false, dead: false, anim: Math.random() * 6, patrolDir: -1, patrolT: 1 + Math.random() * 2, tele: 0 };
+    const e = { type, x, y, vx: 0, vy: 0, w: c.w, h: c.h, hp: Math.ceil(c.hp * Game.diff.enemyHpMul), flameCd: 0, aimA: Math.PI, burstLeft: 0, shotT: 0, facing: -1, flash: 0, state: 'idle', t: 0, fireT: (c.fireRate || c.dropRate || 0) * 0.7, onGround: false, dead: false, anim: Math.random() * 6, patrolDir: -1, patrolT: 1 + Math.random() * 2, tele: 0 };
     this.list.push(e);
     return e;
   },
@@ -1914,8 +2001,8 @@ const Enemies = {
     e.dead = true;
     const c = CONFIG.enemies[e.type];
     FX.explosion(e.x, e.y - e.h / 2, 1);
-    Chips.spawn(e.x, e.y - e.h / 2, { soldier: 3, runner: 3, drone: 4, turret: 5, shield: 5 }[e.type] || 2);
-    FX.debris(e.x, e.y - e.h / 2, { soldier: ['#4a4f63', '#2b2e3d', '#5c6278', '#d23cff'], runner: ['#6b2a3a', '#3a1420', '#843347', '#ff7a1a'], drone: ['#2a3448', '#34486a', '#ff8a2a'], turret: ['#2b2e3d', '#4a4f63', '#ff4dd2'], shield: ['#4a4f63', '#2b2e3d', '#6ed2ff', '#cdf3ff'] }[e.type] || ['#555'], 9);
+    Chips.spawn(e.x, e.y - e.h / 2, { soldier: 3, runner: 3, drone: 4, turret: 5, shield: 5, bomber: 4 }[e.type] || 2);
+    FX.debris(e.x, e.y - e.h / 2, { soldier: ['#4a4f63', '#2b2e3d', '#5c6278', '#d23cff'], runner: ['#6b2a3a', '#3a1420', '#843347', '#ff7a1a'], drone: ['#2a3448', '#34486a', '#ff8a2a'], turret: ['#2b2e3d', '#4a4f63', '#ff4dd2'], shield: ['#4a4f63', '#2b2e3d', '#6ed2ff', '#cdf3ff'], bomber: ['#2a2440', '#3d3462', '#ffb02e'] }[e.type] || ['#555'], 9);
     Game.addShake(4, 0.15);
     Game.hitStop = Math.max(Game.hitStop, CONFIG.fx.hitStop);
     Game.registerKill(e.x, e.y - e.h - 6, c.score);
@@ -2033,6 +2120,28 @@ const Enemies = {
         }
         e.x += e.vx * dt;
         e.y = e.baseY + Math.sin(e.anim * 2.5) * c.hoverAmp;
+      } else if (e.type === 'bomber') {
+        // drone bombardeiro: voa sobre o jogador e solta bombas
+        const c = CONFIG.enemies.bomber;
+        if (e.baseY === undefined) { e.baseY = e.y; e.side = Math.random() < 0.5 ? -1 : 1; }
+        if (onScreen && !p.dead && dist < c.range) {
+          const want = p.x + e.side * 24;
+          e.vx = Util.clamp((want - e.x) * 2, -c.speed * D.speedMul, c.speed * D.speedMul);
+          if (Math.abs(e.vx) > 5) e.facing = e.vx < 0 ? -1 : 1;
+          e.fireT -= dt * D.fireMul;
+          e.tele = e.fireT < c.telegraph ? 1 : 0;
+          if (e.fireT <= 0) {
+            e.tele = 0; e.fireT = c.dropRate * Util.rand(0.85, 1.2);
+            Pools.bullet({ x: e.x, y: e.y + 2, vx: e.vx * 0.3, vy: 30, grav: 650, life: 4, owner: 'e', kind: 'ebomb', dmg: 1, r: 5 });
+            Audio.play('throw');
+          }
+        } else {
+          e.tele = 0; e.patrolT -= dt;
+          if (e.patrolT <= 0) { e.patrolDir *= -1; e.patrolT = 1.5 + Math.random(); }
+          e.vx = e.patrolDir * c.speed * 0.5; e.facing = e.patrolDir;
+        }
+        e.x += e.vx * dt;
+        e.y = e.baseY + Math.sin(e.anim * 2) * 8;
       } else if (e.type === 'turret') {
         const c = CONFIG.enemies.turret;
         e.vx = 0;
@@ -2079,9 +2188,28 @@ const Enemies = {
       ctx.translate(e.x, e.y);
       if (e.type === 'turret') this.drawTurret(e, t);
       else if (e.type === 'drone') this.drawDrone(e, t);
+      else if (e.type === 'bomber') this.drawBomber(e, t);
       else { ctx.scale(e.facing, 1); if (e.type === 'soldier') this.drawSoldier(e, t); else if (e.type === 'shield') { this.drawSoldier(e, t); this.drawShield(e, t); } else this.drawRunner(e, t); }
       ctx.restore();
     }
+  },
+  drawBomber(e, t) {
+    const fl = e.flash > 0;
+    ctx.scale(e.facing, 1);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,200,120,0.35)';
+    for (const sx of [-13, 13]) { ctx.beginPath(); ctx.ellipse(sx, -19, 9 * Math.abs(Math.sin(e.anim * 38)) + 2, 1.6, 0, 0, 6.28); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = fl ? '#fff' : '#3d3462'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-13, -18); ctx.lineTo(13, -18); ctx.moveTo(-13, -18); ctx.lineTo(-11, -13); ctx.moveTo(13, -18); ctx.lineTo(11, -13); ctx.stroke();
+    ctx.fillStyle = fl ? '#fff' : '#2a2440'; Util.rr(ctx, -13, -15, 26, 12, 4); ctx.fill(); ctx.strokeStyle = '#0a0812'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = fl ? '#fff' : '#ffb02e'; ctx.fillRect(-13, -9, 26, 1.5);
+    ctx.fillStyle = '#ff2a6d'; ctx.beginPath(); ctx.arc(7, -10, 2.2, 0, 6.28); ctx.fill();
+    // compartimento de bombas
+    ctx.fillStyle = '#14101e'; ctx.fillRect(-6, -3, 12, 4);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = e.tele ? `rgba(255,60,40,${0.5 + 0.4 * Math.sin(t * 40)})` : 'rgba(255,60,40,0.15)'; ctx.fillRect(-6, -3, 12, 4);
+    ctx.globalCompositeOperation = 'source-over';
   },
   drawDrone(e, t) {
     const fl = e.flash > 0;
@@ -2232,6 +2360,13 @@ const Bullets = {
     FX.sparks(b.x, b.y, 5, b.kind === 'spread' ? '#ffd27a' : '#bffcff', 140, -b.vx * 0.2, -b.vy * 0.2);
     return true;
   },
+  // explosão das bombas do drone bombardeiro
+  ebombBlast(b) {
+    const r = CONFIG.enemies.bomber.blast, p = Player;
+    FX.explosion(b.x, b.y - 4, 0.6); Audio.play('explode'); Game.addShake(2.5, 0.1);
+    const dx = Math.max(Math.abs(p.x - b.x) - p.w / 2, 0), dy = Math.max(Math.abs((p.y - p.h / 2) - b.y) - p.h / 2, 0);
+    if (!p.dead && dx * dx + dy * dy < r * r) p.hurt(1, b.x);
+  },
   update(dt) {
     const camX = Game.camX;
     const dmgEnemy = (e, d) => Enemies.damage(e, d);
@@ -2239,10 +2374,12 @@ const Bullets = {
     for (const b of Pools.bullets) {
       if (!b.on) continue;
       b.life -= dt;
+      if (b.grav) b.vy += b.grav * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.kind === 'flame') { b.vx *= Math.max(0, 1 - 2.2 * dt); b.vy = b.vy * Math.max(0, 1 - 2.2 * dt) - 60 * dt; b.r = 4 + (1 - b.life / b.max) * 12; }
       if (b.life <= 0 || b.x < camX - 30 || b.x > camX + View.worldW + 30 || b.y < -30 || b.y > CONFIG.world.height + 30) { b.on = false; continue; }
       if (Physics.pointInSolid(b.x, b.y)) {
+        if (b.kind === 'ebomb') { this.ebombBlast(b); b.on = false; continue; }
         if (b.kind !== 'flame') FX.sparks(b.x, b.y, 4, b.owner === 'p' ? '#3ff6ff' : '#ff4dd2', 100);
         b.on = false; continue;
       }
@@ -2257,6 +2394,7 @@ const Bullets = {
           if (!pr.alive || !this.hitBody(b, pr)) continue;
           if (this.applyHit(b, pr, dmgProp)) { gone = true; break; }
         }
+        if (!gone && Boss.active && Boss.kind === 'omega' && Boss.nodeBlocks(b)) { FX.sparks(b.x, b.y, 6, '#9dffc0', 150, -b.vx * 0.3, 0); Audio.play('metal'); gone = true; }
         if (!gone && Boss.active && !Boss.dying && this.hitBody(b, Boss)) {
           if (this.applyHit(b, Boss, (o, d) => Boss.damage(d))) gone = true;
         }
@@ -2264,7 +2402,7 @@ const Bullets = {
       } else {
         const p = Player;
         if (!p.dead && this.hitBody(b, p)) {
-          if (p.hurt(b.dmg, b.x - b.vx)) b.on = false;
+          if (p.hurt(b.dmg, b.x - b.vx)) { if (b.kind === 'ebomb') this.ebombBlast(b); b.on = false; }
         }
       }
     }
@@ -2274,6 +2412,7 @@ const Bullets = {
     ctx.lineCap = 'round';
     for (const b of Pools.bullets) {
       if (!b.on) continue;
+      if (b.kind === 'ebomb') continue;   // desenhadas depois, sem brilho aditivo
       if (b.owner !== 'p') {
         ctx.fillStyle = 'rgba(255,60,200,0.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, 6.28); ctx.fill();
         ctx.fillStyle = '#ff7ae0'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.6, 0, 6.28); ctx.fill();
@@ -2308,6 +2447,14 @@ const Bullets = {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+    for (const b of Pools.bullets) {
+      if (!b.on || b.kind !== 'ebomb') continue;
+      const gy = Physics.groundBelow(b.x, b.y);
+      if (isFinite(gy)) { ctx.strokeStyle = `rgba(255,90,60,${0.5 + 0.4 * Math.sin(Game.time * 24)})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.ellipse(b.x, gy - 1, 12, 3.5, 0, 0, 6.28); ctx.stroke(); }
+      ctx.fillStyle = '#26203a'; ctx.strokeStyle = '#0a0812'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 6.28); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb02e'; ctx.fillRect(b.x - 5, b.y - 1, 10, 2);
+      if (Math.floor(Game.time * 14) % 2 === 0) { ctx.fillStyle = '#ff4040'; ctx.beginPath(); ctx.arc(b.x, b.y - 5, 1.6, 0, 6.28); ctx.fill(); }
+    }
   }
 };
 
@@ -2562,6 +2709,8 @@ const Boss = {
     if (kind === 'vortex') { this.spawnVortex(x); return; }
     if (kind === 'overlord') { this.spawnOverlord(x); return; }
     if (kind === 'wyrm') { this.spawnWyrm(x); return; }
+    if (kind === 'assembler') { this.spawnAssembler(x); return; }
+    if (kind === 'omega') { this.spawnOmega(x); return; }
     const C = CONFIG.boss;
     Object.assign(this, {
       kind: 'sentinela', score: C.score, active: true, dying: false, x, y: -80, vx: 0, vy: 0, w: C.w, h: C.h, hp: Math.round(C.hp * Game.diff.bossHpMul), maxHp: Math.round(C.hp * Game.diff.bossHpMul), name: C.name,
@@ -2586,10 +2735,10 @@ const Boss = {
     Pools.clearBullets('e'); this.shells = []; this.waves = []; this.mines = []; this.shards = []; this.drops = [];
   },
   // ===================== roteadores (um objeto, dois chefes) =====================
-  update(dt) { if (this.kind === 'vortex') this.updateVortex(dt); else if (this.kind === 'overlord') this.updateOverlord(dt); else if (this.kind === 'wyrm') this.updateWyrm(dt); else this.updateSentinela(dt); },
+  update(dt) { if (this.kind === 'vortex') this.updateVortex(dt); else if (this.kind === 'overlord') this.updateOverlord(dt); else if (this.kind === 'wyrm') this.updateWyrm(dt); else if (this.kind === 'assembler') this.updateAssembler(dt); else if (this.kind === 'omega') this.updateOmega(dt); else this.updateSentinela(dt); },
   draw(t) {
-    if (this.active && this.kind !== 'overlord' && this.kind !== 'wyrm') Render.shadow(this.x, this.y, this.w * 1.1);
-    if (this.kind === 'vortex') this.drawVortex(t); else if (this.kind === 'overlord') this.drawOverlord(t); else if (this.kind === 'wyrm') this.drawWyrm(t); else this.drawSentinela(t);
+    if (this.active && !['overlord', 'wyrm', 'assembler'].includes(this.kind)) Render.shadow(this.x, this.y, this.w * 1.1);
+    if (this.kind === 'vortex') this.drawVortex(t); else if (this.kind === 'overlord') this.drawOverlord(t); else if (this.kind === 'wyrm') this.drawWyrm(t); else if (this.kind === 'assembler') this.drawAssembler(t); else if (this.kind === 'omega') this.drawOmega(t); else this.drawSentinela(t);
   },
   // ===================== CRYO-WYRM (Fase 4) =====================
   spawnWyrm(x) {
@@ -2848,6 +2997,360 @@ const Boss = {
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
     ctx.restore();
+  },
+  // ===================== ASSEMBLER-PRIME (Fase 5) =====================
+  spawnAssembler(x) {
+    const C = CONFIG.assembler, hp = Math.round(C.hp * Game.diff.bossHpMul);
+    Object.assign(this, {
+      kind: 'assembler', active: true, dying: false, x, y: C.coreY + 20, vx: 0, vy: 0, w: 54, h: 40, hp, maxHp: hp, name: C.name, score: C.score,
+      facing: -1, state: 'intro', t: 1.6, flash: 0, flameCd: 0, last: null, anim: 0, deathT: 0, expT: 0, enraged: false, shots: 0,
+      bx: Level.arenaEnd + 140, cy: C.restY, tx: x, beamY: 0, open: 0, exposed: undefined
+    });
+    this.shards = []; this.drops = []; this.shells = []; this.waves = []; this.mines = [];
+    Game.boss = this;
+  },
+  chooseAssembler() {
+    const C = CONFIG.assembler, p = Player, A = Level.arenaX, E = Level.arenaEnd, mid = (A + E) / 2;
+    const alive = Enemies.list.filter(e => !e.dead).length;
+    const opts = ['slam', 'weld', 'drop'].filter(o => o !== this.last && (o !== 'drop' || alive < C.maxAdds));
+    const a = opts[Math.floor(Math.random() * opts.length)];
+    this.last = a;
+    if (a === 'slam') { this.state = 'slamMove'; this.tx = Util.clamp(p.x, A + 50, E - 50); this.shots = this.enraged ? 2 : 1; }
+    else if (a === 'weld') { this.state = 'weldMove'; this.tx = p.x < mid ? E - 40 : A + 40; this.beamY = Math.random() < 0.5 ? CONFIG.world.groundY - 27 : CONFIG.world.groundY - 8; Audio.play('warn'); }
+    else { this.state = 'dropMove'; this.tx = Util.clamp(p.x + (p.x < mid ? 170 : -170), A + 60, E - 60); }
+  },
+  updateAssembler(dt) {
+    if (!this.active) return;
+    const C = CONFIG.assembler, D = Game.diff, p = Player, A = Level.arenaX, E = Level.arenaEnd, GY = CONFIG.world.groundY;
+    this.flash = Math.max(0, this.flash - dt); this.flameCd = Math.max(0, this.flameCd - dt); this.anim += dt;
+    if (this.dying) {
+      this.deathT -= dt; this.expT -= dt;
+      if (this.expT <= 0) { this.expT = 0.12; FX.explosion(this.bx + Util.rand(-50, 50), Util.rand(C.railY - 10, this.cy + 10), 0.9); Audio.play('explode'); Game.addShake(5, 0.15); }
+      this.cy = Math.min(GY - 16, this.cy + 120 * dt);
+      if (this.deathT <= 0) {
+        for (let i = 0; i < 5; i++) FX.explosion(this.bx + Util.rand(-50, 50), Util.rand(C.railY, C.coreY + 30), 1.8);
+        Audio.play('bigexplode'); Game.addShake(8, 0.6);
+        this.active = false; Game.boss = null; Game.bossDefeated(this.bx, C.coreY + 40);
+      }
+      return;
+    }
+    if (!this.enraged && this.hp <= this.maxHp / 2) {
+      this.enraged = true; Audio.play('warn'); Game.addShake(6, 0.4);
+      Game.showBanner('PRODUÇÃO MÁXIMA!', C.name + ' ACELERA A LINHA', '#ffd27a');
+    }
+    const sp = this.enraged ? C.rageSpeed : 1, idle = C.idleTime / sp / D.fireMul;
+    const moveTo = (x, v) => { this.bx = Util.approach(this.bx, x, v * dt); return Math.abs(this.bx - x) < 2; };
+    this.t -= dt;
+    switch (this.state) {
+      case 'intro':
+        if (moveTo((A + E) / 2, 240) && this.t <= 0) { this.state = 'idle'; this.t = 0.6; }
+        break;
+      case 'idle':
+        this.cy = Util.approach(this.cy, C.restY, 300 * dt); this.open = Util.approach(this.open, 0, dt * 3);
+        moveTo(Util.clamp(p.x, A + 60, E - 60), 60);
+        if (this.t <= 0) this.chooseAssembler();
+        break;
+      case 'slamMove':
+        this.cy = Util.approach(this.cy, C.restY, 300 * dt);
+        if (moveTo(this.tx, 320 * sp)) { this.state = 'slamTele'; this.t = C.slam.tele / sp; Audio.play('telegraph'); }
+        break;
+      case 'slamTele':
+        this.cy = Util.approach(this.cy, C.restY - 14, 120 * dt);
+        if (this.t <= 0) { this.state = 'slamDown'; this.t = C.slam.down; this.slamFrom = this.cy; }
+        break;
+      case 'slamDown':
+        this.cy = Util.lerp(this.slamFrom, GY - 16, 1 - Math.max(0, this.t) / C.slam.down);
+        if (this.t <= 0) {
+          this.cy = GY - 16; Game.addShake(7, 0.3); Audio.play('heavy'); Audio.play('explode');
+          FX.dust(this.bx - 20, GY, 8); FX.dust(this.bx + 20, GY, 8); FX.sparks(this.bx, GY - 4, 14, '#ffd27a', 240);
+          if (!p.dead && Math.abs(p.x - this.bx) < C.slam.width / 2 + p.w / 2 && p.y > GY - 44) p.hurt(1, this.bx);
+          this.state = 'slamUp'; this.t = C.slam.up / sp;
+        }
+        break;
+      case 'slamUp':
+        this.cy = Util.approach(this.cy, C.restY, 420 * dt);
+        if (this.t <= 0) {
+          this.shots--;
+          if (this.shots > 0) { this.state = 'slamMove'; this.tx = Util.clamp(p.x, A + 50, E - 50); }
+          else { this.state = 'idle'; this.t = idle; }
+        }
+        break;
+      case 'weldMove':
+        this.cy = Util.approach(this.cy, this.beamY, 360 * dt);
+        if (moveTo(this.tx, 340 * sp) && Math.abs(this.cy - this.beamY) < 2) { this.state = 'weldTele'; this.t = C.weld.tele / sp; }
+        break;
+      case 'weldTele':
+        if (this.t <= 0) { this.state = 'weld'; this.t = C.weld.active; Audio.play('laser'); Game.addShake(3, 0.3); }
+        break;
+      case 'weld':
+        if (!p.dead && p.y > this.beamY - 4 && p.y - p.h < this.beamY + 4) p.hurt(1, this.bx);
+        if (Math.random() < 0.7) Pools.particle({ x: this.bx + Util.rand(-6, 6), y: this.beamY, vx: Util.rand(-80, 80), vy: Util.rand(-160, -40), life: 0.35, color: '#ffd27a', size: 1.6, kind: 'spark', grav: 500 });
+        if (this.t <= 0) { this.state = 'idle'; this.t = idle; }
+        break;
+      case 'dropMove':
+        this.cy = Util.approach(this.cy, C.restY, 300 * dt);
+        if (moveTo(this.tx, 320 * sp)) { this.state = 'dropOpen'; this.t = 0.7; Audio.play('telegraph'); }
+        break;
+      case 'dropOpen':
+        this.open = Util.approach(this.open, 1, dt * 2.5);
+        if (this.t <= 0) {
+          const alive = Enemies.list.filter(e => !e.dead).length, n = Math.min(2, C.maxAdds - alive);
+          for (let i = 0; i < n; i++) { const e = Enemies.create('runner', this.bx + (i ? 14 : -14), this.cy + 20); e.vx = (i ? 1 : -1) * 60; }
+          if (n > 0) { Game.popup(this.bx, this.cy - 10, 'REFORÇOS!', '#ffd27a'); Audio.play('throw'); }
+          this.state = 'idle'; this.t = idle;
+        }
+        break;
+    }
+    // contato com a garra
+    if (!p.dead && Math.abs(p.x - this.bx) < 16 + p.w / 2 && Math.abs((p.y - p.h / 2) - this.cy) < 16 + p.h / 2) p.hurt(C.contactDmg, this.bx);
+    this.x = this.bx; this.y = C.coreY + 20; this.facing = p.x < this.bx ? -1 : 1;
+  },
+  drawAssembler(t) {
+    const C = CONFIG.assembler, GY = CONFIG.world.groundY, A = Level.arenaX, E = Level.arenaEnd;
+    // avisos
+    if (this.active && (this.state === 'slamTele' || this.state === 'slamMove')) {
+      const x = this.state === 'slamTele' ? this.bx : this.tx, hw = C.slam.width / 2;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = `rgba(255,120,40,${0.15 + 0.15 * Math.sin(t * 24)})`; ctx.fillRect(x - hw, GY - 44, hw * 2, 44);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(255,170,80,0.85)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, GY - 1, hw, 5, 0, 0, 6.28); ctx.stroke();
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0a0'; ctx.fillText('!', x, GY - 10);
+    }
+    if (this.active && (this.state === 'weldTele' || this.state === 'weldMove') && Math.floor(t * 16) % 2 === 0) {
+      ctx.strokeStyle = 'rgba(255,90,60,0.8)'; ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(A, this.beamY); ctx.lineTo(E, this.beamY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb0a0';
+      ctx.fillText(this.beamY < GY - 15 ? 'AGACHE!' : 'PULE!', (A + E) / 2, this.beamY - 10);
+    }
+    if (this.active && this.state === 'weld') {
+      const dir = this.bx < (A + E) / 2 ? 1 : -1, x0 = this.bx + dir * 18, x1 = dir > 0 ? E : A, w = 6 + Math.random() * 3;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,90,40,0.4)'; ctx.fillRect(Math.min(x0, x1), this.beamY - w, Math.abs(x1 - x0), w * 2);
+      ctx.fillStyle = 'rgba(255,240,200,0.95)'; ctx.fillRect(Math.min(x0, x1), this.beamY - 1.5, Math.abs(x1 - x0), 3);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // trilho do teto
+    ctx.fillStyle = '#1c1830'; ctx.fillRect(A - 40, C.railY - 8, E - A + 80, 12);
+    ctx.fillStyle = '#ffb02e'; for (let x = A - 40; x < E + 40; x += 22) { ctx.beginPath(); ctx.moveTo(x, C.railY + 4); ctx.lineTo(x + 10, C.railY - 8); ctx.lineTo(x + 16, C.railY - 8); ctx.lineTo(x + 6, C.railY + 4); ctx.fill(); }
+    if (!this.active) return;
+    const fl = this.flash > 0 || (this.dying && Math.floor(t * 20) % 2 === 0), bx = this.bx + (this.dying ? Util.rand(-2, 2) : 0);
+    const OUT = '#0a0812';
+    // pistão
+    const pg = ctx.createLinearGradient(bx - 6, 0, bx + 6, 0); pg.addColorStop(0, '#3a3456'); pg.addColorStop(0.5, '#9a92c0'); pg.addColorStop(1, '#3a3456');
+    ctx.fillStyle = fl ? '#fff' : pg; ctx.fillRect(bx - 6, C.coreY + 10, 12, Math.max(0, this.cy - C.coreY - 18));
+    ctx.fillStyle = '#ffd27a'; ctx.fillRect(bx - 1, C.coreY + 14, 2, Math.max(0, this.cy - C.coreY - 26));
+    // garra
+    ctx.save(); ctx.translate(bx, this.cy);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 1.2;
+    for (const sgn of [-1, 1]) {
+      ctx.save(); ctx.rotate(sgn * (0.25 + this.open * 0.6));
+      ctx.fillStyle = fl ? '#fff' : '#5a5280'; ctx.beginPath(); ctx.moveTo(sgn * 4, -4); ctx.lineTo(sgn * 9, 14); ctx.lineTo(sgn * 4, 22); ctx.lineTo(sgn * 1, 18); ctx.lineTo(sgn * 3, 12); ctx.lineTo(sgn * 0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb02e'; ctx.fillRect(sgn * 5 - 1, 15, 2, 4);
+      ctx.restore();
+    }
+    ctx.fillStyle = fl ? '#fff' : '#7a72a6'; ctx.beginPath(); ctx.arc(0, -4, 11, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(0, -4, 3.5, 0, 6.28); ctx.fill();
+    ctx.restore();
+    // carro
+    const cg = ctx.createLinearGradient(0, C.railY - 16, 0, C.railY + 26); cg.addColorStop(0, fl ? '#fff' : '#6a6094'); cg.addColorStop(1, fl ? '#fff' : '#26203e');
+    ctx.fillStyle = cg; ctx.strokeStyle = OUT; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(bx - 50, C.railY - 14); ctx.lineTo(bx + 50, C.railY - 14); ctx.lineTo(bx + 42, C.railY + 26); ctx.lineTo(bx - 42, C.railY + 26); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffb02e'; for (let i = 0; i < 5; i++) ctx.fillRect(bx - 40 + i * 18, C.railY + 18, 10, 4);
+    for (const sx of [-34, 34]) { ctx.fillStyle = '#14101e'; ctx.beginPath(); ctx.arc(bx + sx, C.railY - 14, 6, 0, 6.28); ctx.fill(); ctx.stroke(); }
+    const blink = Math.floor(t * 4) % 2 === 0;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = blink ? 'rgba(255,170,40,0.9)' : 'rgba(255,170,40,0.25)'; ctx.beginPath(); ctx.arc(bx - 44, C.railY - 4, 3, 0, 6.28); ctx.arc(bx + 44, C.railY - 4, 3, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    // núcleo (ponto fraco)
+    const eye = this.enraged ? '255,60,60' : '255,200,80';
+    ctx.fillStyle = fl ? '#fff' : '#1a1428'; ctx.beginPath(); ctx.arc(bx, C.coreY, 19, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = 0.6 + 0.4 * Math.sin(t * (this.enraged ? 12 : 5));
+    const g = ctx.createRadialGradient(bx, C.coreY, 0, bx, C.coreY, 26); g.addColorStop(0, `rgba(${eye},${0.6 * pulse})`); g.addColorStop(1, `rgba(${eye},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, C.coreY, 26, 0, 6.28); ctx.fill();
+    ctx.fillStyle = `rgba(${eye},0.95)`; ctx.beginPath(); ctx.arc(bx + Util.clamp(Player.x - bx, -6, 6), C.coreY + 3, 6, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  },
+  // ===================== VÍRUS-OMEGA (Fase 6, chefe final) =====================
+  spawnOmega(x) {
+    const C = CONFIG.omega, hp = Math.round(C.hp * Game.diff.bossHpMul);
+    Object.assign(this, {
+      kind: 'omega', active: true, dying: false, x, y: C.y + 30, vx: 0, vy: 0, w: 60, h: 60, hp, maxHp: hp, name: C.name, score: C.score,
+      facing: -1, state: 'intro', t: 2.0, flash: 0, flameCd: 0, last: null, anim: 0, deathT: 0, expT: 0, enraged: false, shots: 0,
+      home: x, ox: x, oy: C.y, nodeA: 0, spinA: 0, fireT: 0, beamY: 0, nodeFlash: [0, 0, 0], exposed: undefined
+    });
+    this.shards = []; this.drops = []; this.shells = []; this.waves = []; this.mines = [];
+    Game.boss = this;
+  },
+  omegaNodes() {
+    const C = CONFIG.omega, out = [];
+    for (let i = 0; i < C.nodes; i++) { const a = this.nodeA + i * Math.PI * 2 / C.nodes; out.push({ x: this.ox + Math.cos(a) * C.nodeR, y: this.oy + Math.sin(a) * C.nodeR * 0.8, i }); }
+    return out;
+  },
+  // os nós em órbita bloqueiam tiros do jogador
+  nodeBlocks(b) {
+    if (this.kind !== 'omega' || this.dying) return false;
+    for (const n of this.omegaNodes()) if (Math.hypot(b.x - n.x, b.y - n.y) < 10 + b.r) { this.nodeFlash[n.i] = 0.12; return true; }
+    return false;
+  },
+  chooseOmega() {
+    const C = CONFIG.omega, alive = Enemies.list.filter(e => !e.dead).length, GY = CONFIG.world.groundY;
+    const base = ['spiral', 'beam', 'summon']; if (this.enraged) base.push('ring');
+    const opts = base.filter(o => o !== this.last && (o !== 'summon' || alive < C.maxAdds));
+    const a = opts[Math.floor(Math.random() * opts.length)];
+    this.last = a;
+    if (a === 'spiral') { this.state = 'spiralTele'; this.t = C.spiral.tele; Audio.play('telegraph'); }
+    else if (a === 'beam') { this.state = 'beamTele'; this.t = C.beam.tele; this.beamY = Math.random() < 0.5 ? GY - 27 : GY - 8; Audio.play('warn'); }
+    else if (a === 'summon') { this.state = 'summonTele'; this.t = 0.7; Audio.play('telegraph'); }
+    else { this.state = 'ringTele'; this.t = C.ring.tele; this.shots = 2; Audio.play('telegraph'); }
+  },
+  updateOmega(dt) {
+    if (!this.active) return;
+    const C = CONFIG.omega, D = Game.diff, p = Player, A = Level.arenaX, E = Level.arenaEnd, GY = CONFIG.world.groundY;
+    this.flash = Math.max(0, this.flash - dt); this.flameCd = Math.max(0, this.flameCd - dt); this.anim += dt;
+    for (let i = 0; i < this.nodeFlash.length; i++) this.nodeFlash[i] = Math.max(0, this.nodeFlash[i] - dt);
+    const sp = this.enraged ? C.rageSpeed : 1;
+    this.nodeA += dt * (this.enraged ? 1.9 : 1.1);
+    if (this.dying) {
+      this.deathT -= dt; this.expT -= dt;
+      this.ox += Util.rand(-2, 2); this.oy += Util.rand(-2, 2);
+      if (this.expT <= 0) { this.expT = 0.09; FX.explosion(this.ox + Util.rand(-45, 45), this.oy + Util.rand(-45, 45), 1); Audio.play('explode'); Game.addShake(6, 0.15); }
+      if (this.deathT <= 0) {
+        for (let i = 0; i < 8; i++) FX.explosion(this.ox + Util.rand(-50, 50), this.oy + Util.rand(-50, 50), 2.2);
+        Pools.particle({ x: this.ox, y: this.oy, vx: 0, vy: 0, life: 0.6, color: '#ffffff', size: 120, kind: 'flash' });
+        Audio.play('bigexplode'); Game.addShake(8, 0.9);
+        this.active = false; Game.boss = null; Game.bossDefeated(this.ox, this.oy + 30);
+      }
+      this.x = this.ox; this.y = this.oy + 30; return;
+    }
+    if (!this.enraged && this.hp <= this.maxHp / 2) {
+      this.enraged = true; Audio.play('warn'); Game.addShake(8, 0.6);
+      Game.showBanner('PROTOCOLO OMEGA!', 'O VÍRUS ESTÁ INSTÁVEL', '#ff2adf');
+    }
+    // flutua pela arena
+    if (this.state !== 'beam') {
+      this.ox = Util.lerp(this.ox, this.home + Math.sin(this.anim * 0.55) * 110, Math.min(1, dt * 2));
+      this.oy = Util.lerp(this.oy, C.y + Math.sin(this.anim * 1.2) * 20, Math.min(1, dt * 3));
+    }
+    this.ox = Util.clamp(this.ox, A + 70, E - 70);
+    const idle = C.idleTime / sp / D.fireMul;
+    this.t -= dt;
+    const shoot = (a, s) => Pools.bullet({ x: this.ox + Math.cos(a) * 26, y: this.oy + Math.sin(a) * 26, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 6, owner: 'e', dmg: CONFIG.enemyBulletDmg, r: 5 });
+    switch (this.state) {
+      case 'intro': if (this.t <= 0) { this.state = 'idle'; this.t = 0.6; } break;
+      case 'idle': if (this.t <= 0) this.chooseOmega(); break;
+      case 'spiralTele': if (this.t <= 0) { this.state = 'spiral'; this.t = C.spiral.dur; this.fireT = 0; this.spinA = Math.random() * 6.28; } break;
+      case 'spiral':
+        this.fireT -= dt;
+        if (this.fireT <= 0) {
+          this.fireT = C.spiral.rate / sp;
+          const arms = this.enraged ? 3 : 2;
+          for (let k = 0; k < arms; k++) shoot(this.spinA + k * Math.PI * 2 / arms, C.spiral.speed * D.speedMul);
+          this.spinA += 0.33; Audio.play('eshot');
+        }
+        if (this.t <= 0) { this.state = 'idle'; this.t = idle; }
+        break;
+      case 'beamTele': if (this.t <= 0) { this.state = 'beam'; this.t = C.beam.active; Audio.play('laser'); Game.addShake(4, 0.4); } break;
+      case 'beam':
+        if (!p.dead && p.y > this.beamY - 4 && p.y - p.h < this.beamY + 4) p.hurt(1, this.ox);
+        if (this.t <= 0) { this.state = 'idle'; this.t = idle; }
+        break;
+      case 'summonTele':
+        if (this.t <= 0) {
+          const alive = Enemies.list.filter(e => !e.dead).length, n = Math.min(2, C.maxAdds - alive);
+          for (let i = 0; i < n; i++) {
+            const ex = Util.clamp(this.ox + (i ? 80 : -80), A + 40, E - 40);
+            Enemies.create('drone', ex, this.oy + 10);
+            Pools.particle({ x: ex, y: this.oy, vx: 0, vy: 0, life: 0.4, color: '#ff2adf', size: 8, kind: 'ring', grow: 100 });
+          }
+          if (n > 0) Game.popup(this.ox, this.oy - 50, 'REFORÇOS!', '#ff9ae0');
+          this.state = 'idle'; this.t = idle;
+        }
+        break;
+      case 'ringTele':
+        if (this.t <= 0) {
+          const n = C.ring.count, off = this.shots === 1 ? Math.PI / n : 0;
+          for (let i = 0; i < n; i++) shoot(off + i * Math.PI * 2 / n, C.ring.speed * D.speedMul);
+          Audio.play('spread'); this.shots--;
+          if (this.shots > 0) this.t = 0.45; else { this.state = 'idle'; this.t = idle; }
+        }
+        break;
+    }
+    if (!p.dead && Math.hypot(p.x - this.ox, (p.y - p.h / 2) - this.oy) < 30 + p.w / 2) p.hurt(C.contactDmg, this.ox);
+    this.x = this.ox; this.y = this.oy + 30; this.facing = p.x < this.ox ? -1 : 1;
+  },
+  drawOmega(t) {
+    const C = CONFIG.omega, GY = CONFIG.world.groundY, A = Level.arenaX, E = Level.arenaEnd;
+    if (!this.active) return;
+    // avisos do feixe
+    if (this.state === 'beamTele' && Math.floor(t * 16) % 2 === 0) {
+      ctx.strokeStyle = 'rgba(255,42,223,0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(A, this.beamY); ctx.lineTo(E, this.beamY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb0f0';
+      ctx.fillText(this.beamY < GY - 15 ? 'AGACHE!' : 'PULE!', (A + E) / 2, this.beamY - 10);
+    }
+    if (this.state === 'beam') {
+      const w = 7 + Math.random() * 3;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,42,223,0.45)'; ctx.fillRect(A, this.beamY - w, E - A, w * 2);
+      ctx.fillStyle = 'rgba(255,230,250,0.95)'; ctx.fillRect(A, this.beamY - 1.5, E - A, 3);
+      ctx.fillStyle = 'rgba(255,42,223,0.35)'; ctx.fillRect(this.ox - 4, this.oy, 8, this.beamY - this.oy);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const fl = this.flash > 0 || (this.dying && Math.floor(t * 20) % 2 === 0), ox = this.ox, oy = this.oy;
+    const intro = this.state === 'intro' ? Math.min(1, (2 - this.t) / 2) : 1;
+    ctx.save(); ctx.globalAlpha = intro;
+    // tentáculos de dados
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI * 2 / 7 + this.anim * 0.3;
+      ctx.strokeStyle = i % 2 ? 'rgba(80,255,140,0.45)' : 'rgba(255,42,223,0.45)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ox + Math.cos(a) * 26, oy + Math.sin(a) * 26);
+      for (let k = 1; k <= 6; k++) { const r = 26 + k * 9, w = Math.sin(this.anim * 3 + k + i) * 0.25; ctx.lineTo(ox + Math.cos(a + w) * r, oy + Math.sin(a + w) * r); }
+      ctx.stroke();
+    }
+    // aberração cromática na sobrecarga
+    const rage = this.enraged;
+    const core = (dx, col, alpha) => {
+      ctx.globalAlpha = alpha * intro;
+      const g = ctx.createRadialGradient(ox + dx - 8, oy - 8, 3, ox + dx, oy, 30);
+      g.addColorStop(0, fl ? '#fff' : col[0]); g.addColorStop(0.7, fl ? '#fff' : col[1]); g.addColorStop(1, fl ? '#fff' : '#0a0410');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox + dx, oy, 30, 0, 6.28); ctx.fill();
+    };
+    if (rage) { ctx.globalCompositeOperation = 'lighter'; core(-4 + Util.rand(-2, 2), ['#ff4040', '#600010'], 0.35); core(4 + Util.rand(-2, 2), ['#40ffff', '#004060'], 0.35); ctx.globalCompositeOperation = 'source-over'; }
+    core(0, rage ? ['#ff9af0', '#6a0a52'] : ['#c8ffd8', '#2a6a3a'], 1);
+    ctx.globalAlpha = intro;
+    ctx.strokeStyle = '#05020a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ox, oy, 30, 0, 6.28); ctx.stroke();
+    // grade hexagonal
+    ctx.strokeStyle = rage ? 'rgba(255,120,230,0.35)' : 'rgba(120,255,170,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(ox, oy, 21, 0, 6.28); ctx.moveTo(ox - 30, oy); ctx.lineTo(ox + 30, oy); ctx.moveTo(ox, oy - 30); ctx.lineTo(ox, oy + 30); ctx.stroke();
+    // olho
+    const lx = Util.clamp(Player.x - ox, -9, 9), ly = Util.clamp((Player.y - 20) - oy, -7, 7), tele = this.state.endsWith('Tele');
+    ctx.fillStyle = '#05020a'; ctx.beginPath(); ctx.ellipse(ox + lx * 0.5, oy + ly * 0.5, 13, 10, 0, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    const eye = rage ? '255,60,200' : '80,255,140';
+    ctx.fillStyle = `rgba(${eye},0.95)`; ctx.beginPath(); ctx.arc(ox + lx, oy + ly, tele ? 7 + Math.sin(t * 40) : 6, 0, 6.28); ctx.fill();
+    ctx.fillStyle = `rgba(${eye},${tele ? 0.5 : 0.25})`; ctx.beginPath(); ctx.arc(ox + lx, oy + ly, tele ? 22 : 14, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#05020a'; ctx.fillRect(ox + lx - 1.2, oy + ly - 4, 2.4, 8);
+    // nós em órbita (bloqueiam tiros)
+    for (const n of this.omegaNodes()) {
+      const nf = this.nodeFlash[n.i] > 0;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + this.anim; k ? ctx.lineTo(n.x + Math.cos(a) * 10, n.y + Math.sin(a) * 10) : ctx.moveTo(n.x + Math.cos(a) * 10, n.y + Math.sin(a) * 10); }
+      ctx.closePath();
+      ctx.fillStyle = nf ? '#ffffff' : '#123a24'; ctx.fill(); ctx.strokeStyle = rage ? '#ff6ae0' : '#6dffa0'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = rage ? 'rgba(255,80,220,0.5)' : 'rgba(80,255,140,0.5)'; ctx.beginPath(); ctx.arc(n.x, n.y, 4, 0, 6.28); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+    // falhas de imagem na sobrecarga
+    if (rage && Math.random() < 0.25) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,42,223,0.18)' : 'rgba(80,255,140,0.18)'; ctx.fillRect(A + Math.random() * (E - A), Math.random() * GY, 40 + Math.random() * 120, 3 + Math.random() * 6); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
   },
   // ===================== OVERLORD-X9 (Fase 3) =====================
   spawnOverlord(x) {
@@ -3660,10 +4163,201 @@ const Level = {
   length: 9200, arenaX: 8500, arenaEnd: 9140, bossKind: 'sentinela',
   solids: [], oneways: [], spawns: [], signs: [], checkpoints: [], lasers: [], movers: [], decor: [],
   build(phase) {
-    this.lasers = []; this.movers = []; this.decor = []; this.icicles = []; this.decorKind = 'reactor'; this.pitGlow = null;
-    if (phase === 4) this.buildPhase4(); else if (phase === 3) this.buildPhase3(); else if (phase === 2) this.buildPhase2(); else this.buildPhase1();
+    this.lasers = []; this.movers = []; this.decor = []; this.icicles = []; this.presses = []; this.decorKind = 'reactor'; this.pitGlow = null;
+    if (phase === 6) this.buildPhase6(); else if (phase === 5) this.buildPhase5(); else if (phase === 4) this.buildPhase4(); else if (phase === 3) this.buildPhase3(); else if (phase === 2) this.buildPhase2(); else this.buildPhase1();
     Render.setTheme(phase);
     Physics.solids = this.solids; Physics.oneways = this.oneways;
+  },
+  // ---------------- FASE 5 — FÁBRICA ORBITAL ----------------
+  buildPhase5() {
+    const G = CONFIG.world.groundY;
+    Object.assign(this, { name: 'FÁBRICA ORBITAL', length: 9000, arenaX: 8300, arenaEnd: 8940, bossKind: 'assembler' });
+    const GR = (x0, x1, conv) => ({ x: x0, y: G, w: x1 - x0, h: 120, kind: 'ground', conv: conv || 0 });
+    const B = (x, h, w) => ({ x, y: G - h, w, h, kind: 'block' });
+    this.solids = [
+      GR(-200, 1300), GR(1300, 1900, 1), GR(1900, 2410), GR(2480, 2620), GR(2620, 3200, -1), GR(3200, 4300), GR(4300, 5000, 1),
+      GR(5080, 5800), GR(5800, 6600, -1), GR(6600, 7210), GR(7280, 7900, 1), GR(7900, 9100),
+      B(1000, 40, 90), B(3500, 50, 100), B(4000, 60, 80), B(5500, 44, 100), B(6900, 50, 100),
+      { x: this.arenaEnd, y: 0, w: 80, h: G, kind: 'wall' }
+    ];
+    const O = (x, h, w) => ({ x, y: G - h, w });
+    this.oneways = [
+      O(600, 90, 120), O(1400, 120, 110), O(2100, 95, 120), O(2540, 130, 110), O(3300, 100, 130), O(3950, 110, 120),
+      O(4600, 110, 100), O(5150, 140, 110), O(5600, 100, 130), O(6100, 120, 100), O(6650, 110, 120), O(7350, 95, 100),
+      O(7950, 100, 120), O(8440, 95, 90), O(8710, 95, 90)
+    ];
+    const P = (x, period, offset) => ({ x, w: 46, period, offset, e: 0, st: 'up', prev: 'up' });
+    this.presses = [P(1580, 2.6, 0), P(1760, 2.6, 1.3), P(2700, 2.4, 0.4), P(2950, 2.4, 1.6), P(3800, 2.8, 0), P(4500, 2.6, 0.8),
+      P(4750, 2.6, 2.1), P(5330, 2.4, 0.2), P(6000, 2.6, 0), P(6250, 2.6, 1.3), P(6850, 2.8, 0.6), P(7500, 2.4, 0), P(7700, 2.4, 1.2)];
+    const S = (x, type, h = 0, item) => ({ x, type, y: G - h, item });
+    this.spawns = [
+      S(450, 'soldier'), S(620, 'soldier', 90), S(800, 'runner'), S(1050, 'turret', 40), S(1200, 'shield'), S(1450, 'runner'),
+      S(1650, 'soldier'), S(1700, 'drone', 180), S(2050, 'bomber', 170), S(2150, 'soldier', 95), S(2300, 'runner'), S(2550, 'soldier', 130),
+      S(2650, 'runner'), S(2850, 'shield'), S(3050, 'bomber', 170), S(3150, 'runner'), S(3350, 'soldier', 100), S(3540, 'turret', 50),
+      S(3700, 'shield'), S(3900, 'bomber', 180), S(4030, 'turret', 60), S(4150, 'runner'), S(4400, 'mech'),
+      S(4550, 'runner'), S(4650, 'soldier', 110), S(4800, 'shield'), S(4900, 'bomber', 170), S(5200, 'soldier', 140), S(5350, 'runner'),
+      S(5540, 'turret', 44), S(5650, 'soldier', 100), S(5750, 'bomber', 180), S(5900, 'shield'), S(6150, 'soldier', 120), S(6300, 'runner'),
+      S(6450, 'shield'), S(6700, 'soldier', 110), S(6800, 'bomber', 170), S(6940, 'turret', 50), S(7100, 'runner'), S(7400, 'soldier', 95),
+      S(7550, 'shield'), S(7650, 'bomber', 180), S(7800, 'runner'), S(8050, 'shield'), S(8150, 'soldier'), S(8200, 'bomber', 170),
+      S(380, 'crate', 0, 'bombs'), S(1300, 'capsule', 0, 'spread'), S(2180, 'crate', 95, 'repair'), S(2700, 'crate', 0, 'ammo'),
+      S(3400, 'capsule', 0, 'laser'), S(4200, 'crate', 0, 'repair'), S(4620, 'crate', 110, 'bombs'), S(5450, 'capsule', 0, 'flame'),
+      S(6200, 'crate', 0, 'repair'), S(6750, 'capsule', 0, 'spread'), S(7350, 'crate', 0, 'bombs'), S(8000, 'crate', 0, 'repair'), S(8230, 'crate', 0, 'ammo')
+    ].sort((a, b) => a.x - b.x);
+    this.signs = [];
+    this.decor = [800, 2000, 3600, 4900, 6300, 7400, 8050]; this.decorKind = 'gear';
+    this.pitGlow = '170,120,255';
+    this.checkpoints = [{ x: 80 }, { x: 4250 }, { x: 7950 }];
+  },
+  // ---------------- FASE 6 — CORAÇÃO DO VÍRUS ----------------
+  buildPhase6() {
+    const G = CONFIG.world.groundY;
+    Object.assign(this, { name: 'CORAÇÃO DO VÍRUS', length: 9000, arenaX: 8300, arenaEnd: 8940, bossKind: 'omega' });
+    const GR = (x0, x1) => ({ x: x0, y: G, w: x1 - x0, h: 120, kind: 'ground' });
+    const B = (x, h, w) => ({ x, y: G - h, w, h, kind: 'block' });
+    this.solids = [
+      GR(-200, 1200), GR(1420, 2310), GR(2390, 3300), GR(3520, 5200), GR(5420, 6310), GR(6390, 7200), GR(7420, 9100),
+      B(900, 40, 90), B(2000, 50, 90), B(3800, 44, 90), B(6000, 50, 100), B(7000, 40, 90),
+      { x: this.arenaEnd, y: 0, w: 80, h: G, kind: 'wall' }
+    ];
+    const O = (x, h, w) => ({ x, y: G - h, w });
+    // plataformas instáveis: existem só parte do tempo (piscam antes de sumir)
+    const GL = (x, h, w, period, onTime, offset) => ({ x, y: G - h, w, glitch: true, period, onTime, offset, off: false, warn: false });
+    this.oneways = [
+      O(600, 90, 120), O(1600, 110, 120), O(2500, 100, 130), O(3000, 130, 110), O(3700, 100, 120), O(4500, 110, 120), O(4900, 140, 110),
+      O(5600, 100, 130), O(6550, 110, 120), O(7600, 100, 120), O(8000, 95, 110), O(8440, 95, 90), O(8710, 95, 90),
+      GL(1205, 0, 100, 3.0, 1.9, 0), GL(1312, 0, 100, 3.0, 1.9, 1.5), GL(3305, 0, 100, 3.0, 1.9, 0.7), GL(3412, 0, 100, 3.0, 1.9, 2.2),
+      GL(5205, 0, 100, 2.8, 1.8, 0), GL(5312, 0, 100, 2.8, 1.8, 1.4), GL(7205, 0, 100, 2.6, 1.7, 0.3), GL(7312, 0, 100, 2.6, 1.7, 1.6),
+      GL(2900, 120, 100, 2.6, 1.6, 0.5), GL(4640, 135, 100, 2.8, 1.8, 0.7), GL(6650, 125, 100, 2.6, 1.6, 0)
+    ];
+    const L = (x, top, bottom, period, on, offset) => ({ x, top, bottom, period, on, offset });
+    this.lasers = [L(1800, 150, G, 2.6, 1.2, 0), L(2700, 150, G, 2.6, 1.2, 1.3), L(4000, 150, G, 2.4, 1.1, 0.4), L(4750, 150, G, 2.8, 1.3, 0),
+      L(5900, 150, G, 2.4, 1.2, 1.0), L(6800, 150, G, 2.6, 1.3, 0.6), L(7800, 150, G, 2.4, 1.2, 0.2)];
+    const S = (x, type, h = 0, item) => ({ x, type, y: G - h, item });
+    this.spawns = [
+      S(450, 'soldier'), S(650, 'soldier', 90), S(800, 'runner'), S(950, 'turret', 40), S(1100, 'shield'), S(1500, 'bomber', 170),
+      S(1650, 'soldier', 110), S(1750, 'runner'), S(2050, 'turret', 50), S(2200, 'shield'), S(2500, 'drone', 180), S(2600, 'soldier', 100),
+      S(2800, 'runner'), S(3050, 'soldier', 130), S(3150, 'bomber', 170), S(3250, 'shield'),
+      S(3600, 'runner'), S(3750, 'soldier', 100), S(3840, 'turret', 44), S(4100, 'shield'), S(4200, 'bomber', 180),
+      S(4550, 'soldier', 110), S(4650, 'runner'), S(4800, 'shield'), S(4950, 'soldier', 140), S(5050, 'bomber', 170), S(5150, 'drone', 180),
+      S(5500, 'runner'), S(5650, 'soldier', 100), S(5800, 'shield'), S(6040, 'turret', 50), S(6200, 'bomber', 170), S(6250, 'runner'),
+      S(6500, 'soldier'), S(6600, 'soldier', 110), S(6750, 'shield'), S(6900, 'bomber', 180), S(7040, 'turret', 40), S(7150, 'runner'),
+      S(7550, 'mech'), S(7700, 'shield'), S(7850, 'soldier'), S(7900, 'bomber', 170), S(8050, 'runner'), S(8150, 'shield'), S(8220, 'soldier'),
+      S(380, 'crate', 0, 'bombs'), S(1450, 'capsule', 0, 'spread'), S(2450, 'crate', 0, 'repair'), S(3020, 'crate', 130, 'ammo'),
+      S(3650, 'capsule', 0, 'laser'), S(4300, 'crate', 0, 'repair'), S(4520, 'crate', 110, 'bombs'), S(5600, 'capsule', 0, 'flame'),
+      S(6450, 'crate', 0, 'repair'), S(6950, 'capsule', 0, 'spread'), S(7480, 'crate', 0, 'repair'), S(8000, 'crate', 0, 'bombs'), S(8230, 'crate', 0, 'ammo')
+    ].sort((a, b) => a.x - b.x);
+    this.signs = [];
+    this.decor = [700, 1900, 3600, 4800, 6100, 7300, 8050]; this.decorKind = 'data';
+    this.pitGlow = '80,255,140';
+    this.checkpoints = [{ x: 80 }, { x: 4300 }, { x: 7950 }];
+  },
+  // prensas hidráulicas: ciclo parada → aviso → desce → segura → sobe
+  pressState(P) {
+    const C = CONFIG.press, ph = ((Game.levelTime + P.offset) % P.period + P.period) % P.period, t0 = P.period - (C.warn + C.down + C.hold + C.rise);
+    if (ph < t0) return ['up', 0];
+    let k = ph - t0; if (k < C.warn) return ['warn', 0];
+    k -= C.warn; if (k < C.down) return ['down', k / C.down];
+    k -= C.down; if (k < C.hold) return ['hold', 1];
+    k -= C.hold; return ['rise', 1 - k / C.rise];
+  },
+  pressBottom(P) { const top = CONFIG.camera.top + 44; return top + (CONFIG.world.groundY - top) * P.e; },
+  updatePresses() {
+    const p = Player, L = Game.camX - 60, R = Game.camX + View.worldW + 60;
+    for (const P of this.presses) {
+      [P.st, P.e] = this.pressState(P);
+      if (P.st === 'hold' && P.prev !== 'hold' && P.x > L && P.x < R) {
+        Game.addShake(3, 0.12); Audio.play('heavy'); FX.sparks(P.x, CONFIG.world.groundY - 3, 8, '#ffd27a', 180);
+      }
+      P.prev = P.st;
+      if (P.e > 0.7 && !p.dead && Math.abs(p.x - P.x) < P.w / 2 + p.w / 2 - 2 && p.y - p.h < this.pressBottom(P)) p.hurt(1, P.x + (p.x < P.x ? 20 : -20));
+    }
+  },
+  drawPresses(L, R, t) {
+    const G = CONFIG.world.groundY, top = CONFIG.camera.top;
+    for (const P of this.presses) {
+      if (P.x < L - 40 || P.x > R + 40) continue;
+      const bot = this.pressBottom(P), hw = P.w / 2, warn = P.st === 'warn';
+      if (warn || P.st === 'down') {
+        ctx.strokeStyle = `rgba(255,150,40,${0.5 + 0.4 * Math.sin(t * 30)})`; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(P.x, G - 1, hw, 4, 0, 0, 6.28); ctx.stroke();
+      }
+      const sg = ctx.createLinearGradient(P.x - 7, 0, P.x + 7, 0); sg.addColorStop(0, '#3a3456'); sg.addColorStop(0.5, '#aaa2d0'); sg.addColorStop(1, '#3a3456');
+      ctx.fillStyle = sg; ctx.fillRect(P.x - 7, top + 18, 14, Math.max(0, bot - 26 - top - 18));
+      ctx.fillStyle = '#1c1830'; ctx.fillRect(P.x - hw - 6, top - 4, P.w + 12, 24);
+      ctx.fillStyle = '#ffb02e'; for (let x = P.x - hw - 4; x < P.x + hw + 4; x += 12) ctx.fillRect(x, top + 14, 6, 4);
+      const hg = ctx.createLinearGradient(0, bot - 26, 0, bot); hg.addColorStop(0, '#6a6094'); hg.addColorStop(1, '#2a2440');
+      ctx.fillStyle = hg; ctx.strokeStyle = '#0a0812'; ctx.lineWidth = 1.2;
+      ctx.fillRect(P.x - hw, bot - 26, P.w, 26); ctx.strokeRect(P.x - hw, bot - 26, P.w, 26);
+      ctx.fillStyle = '#ffb02e'; for (let x = P.x - hw + 2; x < P.x + hw - 4; x += 10) { ctx.beginPath(); ctx.moveTo(x, bot); ctx.lineTo(x + 5, bot - 6); ctx.lineTo(x + 9, bot - 6); ctx.lineTo(x + 4, bot); ctx.fill(); }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = warn ? `rgba(255,140,40,${0.6 + 0.4 * Math.sin(t * 40)})` : 'rgba(255,140,40,0.2)';
+      ctx.beginPath(); ctx.arc(P.x - hw + 7, bot - 16, 3, 0, 6.28); ctx.arc(P.x + hw - 7, bot - 16, 3, 0, 6.28); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  },
+  // esteiras rolantes desenhadas sobre o chão
+  drawConveyors(L, R, t) {
+    for (const s of this.solids) {
+      if (!s.conv || s.x + s.w < L || s.x > R) continue;
+      const x0 = Math.max(s.x, L), x1 = Math.min(s.x + s.w, R);
+      ctx.fillStyle = '#14111e'; ctx.fillRect(x0, s.y, x1 - x0, 9);
+      ctx.fillStyle = '#2a2440'; for (let x = Math.floor(x0 / 16) * 16; x < x1; x += 16) { ctx.beginPath(); ctx.arc(x + 8, s.y + 12, 3.5, 0, 6.28); ctx.fill(); }
+      const off = ((t * CONFIG.conveyor * s.conv) % 22 + 22) % 22, d = s.conv;
+      ctx.strokeStyle = 'rgba(255,200,80,0.75)'; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let x = Math.floor(s.x / 22) * 22 + off - 22; x < x1 + 22; x += 22) {
+        if (x < x0 - 4 || x > x1 + 4) continue;
+        ctx.moveTo(x - d * 3, s.y + 2); ctx.lineTo(x + d * 2, s.y + 4.5); ctx.lineTo(x - d * 3, s.y + 7);
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,215,120,0.9)'; ctx.fillRect(x0, s.y, x1 - x0, 1.2);
+    }
+  },
+  // plataformas instáveis
+  updateGlitch() {
+    for (const p of this.oneways) {
+      if (!p.glitch) continue;
+      const ph = ((Game.levelTime + p.offset) % p.period + p.period) % p.period;
+      p.off = ph >= p.onTime; p.warn = !p.off && ph > p.onTime - 0.6;
+    }
+  },
+  drawGlitchPlat(p, t) {
+    if (p.off) {
+      ctx.strokeStyle = 'rgba(80,255,140,0.18)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1; ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, 8); ctx.setLineDash([]);
+      return;
+    }
+    if (p.warn && Math.floor(t * 18) % 2 === 0) { ctx.strokeStyle = 'rgba(255,80,200,0.8)'; ctx.lineWidth = 1; ctx.strokeRect(p.x + 0.5, p.y + 0.5, p.w - 1, 8); return; }
+    const jx = p.warn ? Util.rand(-1.5, 1.5) : 0;
+    ctx.fillStyle = '#0c2a16'; ctx.fillRect(p.x + jx, p.y, p.w, 9);
+    ctx.fillStyle = 'rgba(80,255,140,0.35)'; for (let x = p.x + 4; x < p.x + p.w - 4; x += 8) ctx.fillRect(x + jx, p.y + 3, 4, 3);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(80,255,140,0.25)'; ctx.fillRect(p.x + jx, p.y + 8, p.w, 4);
+    ctx.fillStyle = 'rgba(160,255,190,0.95)'; ctx.fillRect(p.x + jx, p.y, p.w, 1.3);
+    ctx.globalCompositeOperation = 'source-over';
+  },
+  drawGear(x, t) {
+    const G = 300, gear = (cx, cy, r, n, a, col) => {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i < n * 2; i++) { const rr = i % 2 ? r : r + 7, aa = i * Math.PI / n; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0d0a18'; ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, 6.28); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,200,80,0.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r * 0.75, 0, 6.28); ctx.stroke();
+      ctx.restore();
+    };
+    gear(x, G - 70, 46, 12, t * 0.4, '#1e1932'); gear(x + 62, G - 26, 24, 8, -t * 0.77, '#251f3c');
+  },
+  drawDataCol(x, t) {
+    const G = 300, h = 200, w = 26;
+    ctx.fillStyle = '#071a0e'; ctx.fillRect(x - w / 2, G - h, w, h);
+    ctx.strokeStyle = 'rgba(80,255,140,0.35)'; ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 + 0.5, G - h + 0.5, w - 1, h - 1);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 14; i++) {
+      const y = G - h + (((i * 37 + t * 50) % h) + h) % h, on = (i * 7 + Math.floor(t * 3)) % 3 !== 0;
+      if (!on) continue;
+      ctx.fillStyle = i % 4 === 0 ? 'rgba(255,42,223,0.5)' : 'rgba(80,255,140,0.45)';
+      ctx.fillRect(x - w / 2 + 4 + (i % 3) * 6, y, 4, 6);
+    }
+    ctx.globalCompositeOperation = 'source-over';
   },
   // ---------------- FASE 4 — GELEIRA CRIOGÊNICA ----------------
   buildPhase4() {
@@ -4030,7 +4724,7 @@ const Level = {
   openGate() { const i = this.solids.findIndex(s => s.kind === 'gate'); if (i >= 0) this.solids.splice(i, 1); },
   draw(camX, t) {
     const L = camX - 40, R = camX + View.worldW + 40;
-    for (const dx of this.decor) if (dx > L - 60 && dx < R + 60) { if (this.decorKind === 'crystal') this.drawCrystal(dx, t); else this.drawReactor(dx, t); }
+    for (const dx of this.decor) if (dx > L - 60 && dx < R + 60) { const k = this.decorKind; if (k === 'crystal') this.drawCrystal(dx, t); else if (k === 'gear') this.drawGear(dx, t); else if (k === 'data') this.drawDataCol(dx, t); else this.drawReactor(dx, t); }
     if (this.pitGlow) {
       // brilho do abismo (visível nos poços)
       const g = ctx.createLinearGradient(0, 300, 0, 360);
@@ -4132,9 +4826,11 @@ const Level = {
       ctx.globalCompositeOperation = 'source-over';
     }
     if (this.icicles.length) this.drawIce(L, R, t);
+    this.drawConveyors(L, R, t);
     // plataformas suspensas
     for (const p of this.oneways) {
       if (p.x + p.w < L || p.x > R) continue;
+      if (p.glitch) { this.drawGlitchPlat(p, t); continue; }
       if (p.mover) {
         ctx.fillStyle = '#2a2230'; Util.rr(ctx, p.x, p.y, p.w, 10, 3); ctx.fill();
         ctx.fillStyle = '#ffb02e';
@@ -4170,6 +4866,7 @@ const Level = {
     }
     if (this.lasers.length) this.drawLasers(L, R, t);
     if (this.icicles.length) this.drawIcicles(L, R, t);
+    if (this.presses.length) this.drawPresses(L, R, t);
   }
 };
 
@@ -4305,6 +5002,18 @@ const Hints = {
         { id: 'icicle', x: 1080, title: 'ESTALACTITES', sub: 'Elas tremem antes de cair' },
         { id: 'mech4', x: 4420, title: 'BION-WALKER', sub: 'Mísseis passam por cima dos escudos' },
         { id: 'boss4', x: 8180, title: 'PERIGO: CRYO-WYRM', sub: 'Rachaduras no chão avisam onde ele vai sair', always: true }
+      ],
+      5: [
+        { id: 'conveyor', x: 1200, title: 'ESTEIRAS', sub: 'Elas empurram você: cuidado na direção contrária' },
+        { id: 'press', x: 1380, title: 'PRENSAS HIDRÁULICAS', sub: 'A luz laranja avisa antes de descer' },
+        { id: 'bomber', x: 1880, title: 'DRONE BOMBARDEIRO', sub: 'A marca no chão mostra onde a bomba vai cair' },
+        { id: 'boss5', x: 8180, title: 'PERIGO: ASSEMBLER-PRIME', sub: 'Mire para cima: o núcleo fica no trilho do teto', always: true }
+      ],
+      6: [
+        { id: 'glitch', x: 1060, title: 'PLATAFORMAS INSTÁVEIS', sub: 'Elas piscam antes de sumir' },
+        { id: 'laser6', x: 1650, title: 'LASERS DE BARREIRA', sub: 'Eles piscam antes de ligar · espere ou use o DASH' },
+        { id: 'mech6', x: 7480, title: 'BION-WALKER', sub: 'Leve o mecha até o coração do vírus' },
+        { id: 'boss6', x: 8180, title: 'PERIGO: VÍRUS-OMEGA', sub: 'Os nós em órbita bloqueiam tiros: mire no núcleo', always: true }
       ]
     };
   },
@@ -4416,7 +5125,7 @@ const Game = {
     Enemies.list = []; Pools.clearBullets('e');
     Level.closeGate();
     Music.play('boss');
-    Boss.spawn((Level.bossKind === 'vortex' || Level.bossKind === 'wyrm') ? (Level.arenaX + Level.arenaEnd) / 2 : (Level.bossKind === 'overlord' ? Level.arenaEnd - 75 : Level.arenaEnd - 110), Level.bossKind);
+    Boss.spawn(!['sentinela', 'overlord'].includes(Level.bossKind) ? (Level.bossKind === 'omega' ? Level.arenaX + 400 : (Level.arenaX + Level.arenaEnd) / 2) : (Level.bossKind === 'overlord' ? Level.arenaEnd - 75 : Level.arenaEnd - 110), Level.bossKind);
     this.showBanner('ALERTA!', Boss.name + ' DETECTADA', '#ff2a6d');
     Audio.play('warn');
   },
@@ -4426,7 +5135,7 @@ const Game = {
     Music.stop();
     Platform.happytime();
     this.addScore(Boss.score, x, y);
-    this.showBanner(Boss.kind === 'overlord' ? 'NÚCLEO DESTRUÍDO!' : 'SETOR LIMPO!', Boss.name + (Boss.kind === 'sentinela' ? ' DESTRUÍDA' : ' DESTRUÍDO'), '#55ff9a');
+    this.showBanner(Boss.kind === 'omega' ? 'VÍRUS ELIMINADO!' : (Boss.kind === 'overlord' ? 'NÚCLEO DESTRUÍDO!' : 'SETOR LIMPO!'), Boss.name + (Boss.kind === 'sentinela' ? ' DESTRUÍDA' : ' DESTRUÍDO'), '#55ff9a');
     Player.invuln = 99;
     Audio.play('victory');
     this.state = 'clear'; this.clearT = 3.0;
@@ -4569,6 +5278,13 @@ const Game = {
         if (b.onGround && g && g.mover && !b.dead) { b.x += g.dx; b.y = g.y; }
       }
     }
+    // esteiras rolantes empurram quem está em cima
+    for (const b of [Player, ...MechUnits.list, ...Enemies.list]) {
+      const g = b.groundRef;
+      if (b.onGround && g && g.conv && !b.dead) b.x += g.conv * CONFIG.conveyor * dt;
+    }
+    if (Level.presses.length) Level.updatePresses();
+    Level.updateGlitch();
     Player.update(dt);
     Level.updateLasers();
     if (Level.icicles.length) Level.updateIcicles(dt);
@@ -5076,8 +5792,8 @@ const UI = {
     ctx.fillStyle = lg; ctx.fillRect(cx - lw, y + 40, lw * 2, 1.5);
   },
   // ---------- Menus (coordenadas do mundo)
-  phaseNames: ['', 'SELVA BIOLUMINESCENTE', 'RUÍNAS DA TORRE DE REDE', 'NÚCLEO SUBTERRÂNEO', 'GELEIRA CRIOGÊNICA'],
-  phaseStory: ['', 'O vírus corrompeu os guardiões da reserva', 'Sinais corrompidos vêm da torre de rede', 'A origem do vírus está no núcleo', 'Um fragmento do vírus fugiu para a geleira'],
+  phaseNames: ['', 'SELVA BIOLUMINESCENTE', 'RUÍNAS DA TORRE DE REDE', 'NÚCLEO SUBTERRÂNEO', 'GELEIRA CRIOGÊNICA', 'FÁBRICA ORBITAL', 'CORAÇÃO DO VÍRUS'],
+  phaseStory: ['', 'O vírus corrompeu os guardiões da reserva', 'Sinais corrompidos vêm da torre de rede', 'A origem do vírus está no núcleo', 'Um fragmento do vírus fugiu para a geleira', 'O vírus assumiu a fábrica orbital', 'O coração do vírus aguarda no ciberespaço'],
   menuItems() {
     const st = Game.state, rec = Save.data.recordes, cf = Save.data.config;
     if (st === 'options') return { y: 94, w: 310, items: [
