@@ -1,0 +1,38 @@
+TÍTULO
+BION-07: Green Protocol
+
+SHORT DESCRIPTION (tagline)
+Neon run-and-gun action: 6 sectors, a pilotable mech and 6 giant bosses.
+
+DESCRIPTION
+An autonomous virus has corrupted the guardian robots of a high-tech reserve. You are KAI-4, the last robot with an intact core. Fight through 6 corrupted sectors, free your trapped allies and erase the virus once and for all!
+
+6 SECTORS, 6 BOSSES
+- Bioluminescent Jungle: SENTINELA-ALPHA, a bipedal tank with twin cannons
+- Network Tower Ruins: VORTEX-DRONE, bouncing mines and vertical lasers
+- Underground Core: OVERLORD-X9, a colossus with an overload phase
+- Cryogenic Glacier: CRYO-WYRM, a mechanical ice worm that bursts out of the ground
+- Orbital Factory: ASSEMBLER-PRIME, a giant crane on a ceiling rail
+- Heart of the Virus: VIRUS-OMEGA, the final boss, guarded by orbiting shield nodes
+
+FEATURES
+- Special weapons: Spread, Laser and Flame, plus a plasma knife up close
+- Pilot the BION-WALKER mech with a twin machine gun and homing missiles
+- Slippery ice, falling icicles, conveyor belts, hydraulic presses, unstable platforms and barrier lasers
+- Combo system up to x5
+- Collect data chips and buy upgrades and starting weapons in the Workshop
+- 3 difficulty levels: Rookie, Veteran and Overload
+- Every strong boss attack is telegraphed: watch, learn and dodge
+- Playable on mobile (touch controls) and PC, in English and Portuguese
+
+CONTROLS
+WASD / Arrow keys: move, aim and crouch
+J or Z: fire (knife when close to an enemy)
+K, X or Space: jump (hold to jump higher)
+L or C: bomb (missiles in the mech)
+Shift: dash
+P or Esc: pause · M: mute
+Mobile: on-screen joystick and FIRE, JUMP, BOMB and DASH buttons
+
+GENRE: Action
+TAGS: shooter, platformer, robots, mech, 2d, retro, run-and-gun, boss-battle, sci-fi, neon
