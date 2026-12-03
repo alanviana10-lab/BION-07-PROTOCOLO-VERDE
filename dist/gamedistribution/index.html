@@ -78,8 +78,8 @@ Fonts.load();
 
 /* ===================== CONFIG (balanceamento) ===================== */
 const CONFIG = {
-  version: 'v1.7.0',
-  phasesAvailable: 3,   // fases já implementadas
+  version: 'v1.8.0',
+  phasesAvailable: 4,   // fases já implementadas
   world: { height: 360, minW: 480, maxW: 800, portraitW: 480, gravity: 1500, maxFall: 720, groundY: 300 },
   render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25 },
   // Dificuldade atual (seleção chega na Etapa 3). Etapa 1 usa "veterano".
@@ -128,6 +128,7 @@ const CONFIG = {
     soldier: { w: 18, h: 32, hp: 3, speed: 38, range: 330, fireRate: 1.7, telegraph: 0.35, bulletSpeed: 185, bulletLife: 3, maxAimDeg: 35, keepDist: 90, contactDmg: 1, score: 100 },
     runner:  { w: 18, h: 26, hp: 2, speed: 150, triggerDist: 300, windup: 0.35, chargeTime: 1.6, recover: 0.6, contactDmg: 1, score: 150 },
     drone:   { w: 22, h: 16, hp: 2, speed: 70, range: 340, fireRate: 2.2, telegraph: 0.4, bulletSpeed: 165, bulletLife: 3, keepDist: 110, hoverAmp: 10, contactDmg: 1, score: 150 },
+    shield:  { w: 20, h: 34, hp: 5, speed: 32, range: 320, fireRate: 2.3, telegraph: 0.45, bulletSpeed: 175, bulletLife: 3, maxAimDeg: 25, keepDist: 80, turnDelay: 0.45, contactDmg: 1, score: 200 },
     turret:  { w: 22, h: 22, hp: 5, range: 380, fireRate: 2.6, telegraph: 0.55, burst: 3, burstGap: 0.16, bulletSpeed: 170, bulletLife: 3, turnSpeed: 3, contactDmg: 0, score: 200 }
   },
   lasers: { warn: 0.5, dmg: 1, halfW: 4 },   // barreiras laser da Fase 2 (ciclo definido em cada barreira)
@@ -136,6 +137,12 @@ const CONFIG = {
     mine:  { tele: 0.5, count: 3, gap: 0.3, bounce: 0.6, bounces: 3, fuse: 3.2, radius: 34 },
     ray:   { warn: 0.8, active: 0.55, width: 22, count: 3 },   // aviso visual de 0,8 s antes de cada raio
     spray: { tele: 0.5, count: 3, speed: 160, spreadA: 0.35 }
+  },
+  wyrm: {
+    name: 'CRYO-WYRM', hp: 180, score: 8000, segs: 11, spacing: 15, idleTime: 1.1, rageSpeed: 1.4, contactDmg: 1,
+    dive:  { tele: 0.9, dur: 1.25, span: 230, peak: 175 },          // rachaduras avisam onde ele sai
+    spit:  { height: 95, tele: 0.7, hold: 1.4, count: 5, spread: 80, flight: 0.9 },
+    rain:  { tele: 1.0, gap: 95 }                                   // só abaixo de 50% de vida
   },
   overlord: {
     name: 'OVERLORD-X9', w: 100, h: 150, hp: 320, idleTime: 1.3, contactDmg: 1, score: 10000,
@@ -280,7 +287,14 @@ const I18N = {
     '+1 VIDA': '+1 LIFE', 'Obrigado pelo apoio!': 'Thanks for your support!', 'ARMA ESPECIAL': 'SPECIAL WEAPON', 'MUNIÇÃO': 'AMMO', ' RECARREGADA': ' RELOADED',
     'BOMBAS +': 'BOMBS +', 'REPARO +': 'REPAIR +', 'BLINDAGEM +': 'ARMOR +', 'MUNIÇÃO ESGOTADA': 'OUT OF AMMO', '-1 VIDA': '-1 LIFE',
     'REFORÇOS!': 'REINFORCEMENTS!', 'ANÚNCIO INDISPONÍVEL': 'AD UNAVAILABLE', 'VIDA': 'HEALTH', 'INIMIGOS': 'ENEMIES', 'CADÊNCIA': 'FIRE RATE', 'RECORDE ': 'BEST ',
-    'EFEITOS REDUZIDOS': 'REDUCED EFFECTS', 'OFICINA': 'WORKSHOP', 'NOVO!': 'NEW!', 'MELHORIAS': 'UPGRADES', 'ARMAS INICIAIS': 'STARTING WEAPONS',
+    'EFEITOS REDUZIDOS': 'REDUCED EFFECTS', 'GELEIRA CRIOGÊNICA': 'CRYOGENIC GLACIER', 'GELO ESCORREGADIO': 'SLIPPERY ICE',
+    'Freie antes da beira dos poços': 'Brake before the edge of pits', 'SOLDADO ESCUDEIRO': 'SHIELD TROOPER',
+    'O escudo bloqueia tiros de frente: use bomba, faca ou ataque por trás': 'Shields block frontal shots: use bombs, the knife or hit from behind',
+    'ESTALACTITES': 'ICICLES', 'Elas tremem antes de cair': 'They shake before they fall', 'Mísseis passam por cima dos escudos': 'Missiles fly over shields',
+    'Rachaduras no chão avisam onde ele vai sair': 'Cracks in the ground show where it will burst out', 'FÚRIA GLACIAL!': 'GLACIAL FURY!',
+    ' ACELERA OS ATAQUES': ' SPEEDS UP ITS ATTACKS', 'O vírus corrompeu os guardiões da reserva': 'The virus corrupted the reserve guardians',
+    'Sinais corrompidos vêm da torre de rede': 'Corrupted signals come from the network tower', 'A origem do vírus está no núcleo': 'The source of the virus lies in the core',
+    'Um fragmento do vírus fugiu para a geleira': 'A virus fragment escaped to the glacier', 'O vírus foi apagado da reserva.': 'The virus has been erased from the reserve.', 'OFICINA': 'WORKSHOP', 'NOVO!': 'NEW!', 'MELHORIAS': 'UPGRADES', 'ARMAS INICIAIS': 'STARTING WEAPONS',
     '+1 de vida máxima por nível': '+1 max health per level', '+25% de dano por nível': '+25% damage per level', 'BOMBAS EXTRAS': 'EXTRA BOMBS',
     '+2 bombas iniciais por nível': '+2 starting bombs per level', 'DASH RÁPIDO': 'QUICK DASH', '-0,2 s de recarga por nível': '-0.2 s cooldown per level',
     'MUNIÇÃO EXTRA': 'EXTRA AMMO', '+25% de munição especial por nível': '+25% special ammo per level', 'SPREAD INICIAL': 'STARTING SPREAD',
@@ -564,6 +578,7 @@ const Audio = {
       case 'missile': this.noise(0.4, 0.12, 'bandpass', 900, 2800); this.tone('sawtooth', 200, 500, 0.25, 0.04); break;
       case 'mechOn': this.tone('sawtooth', 110, 330, 0.3, 0.07); this.tone('square', 660, 990, 0.15, 0.06, 0.3); break;
       case 'mechOff': this.tone('sawtooth', 330, 110, 0.25, 0.06); break;
+      case 'crack': this.noise(0.14, 0.12, 'highpass', 3500, 1800); this.tone('triangle', 1200, 600, 0.1, 0.04); break;
       case 'chip': this.tone('sine', 1300 + Math.random() * 200, 1900, 0.06, 0.035); break;
       case 'buy': this.tone('square', 523, 523, 0.08, 0.07); this.tone('square', 784, 784, 0.08, 0.07, 0.08); this.tone('triangle', 1047, 1300, 0.2, 0.08, 0.16); break;
       case 'death': this.tone('sawtooth', 500, 40, 0.9, 0.12); this.noise(0.8, 0.25, 'lowpass', 3000, 60); break;
@@ -580,6 +595,7 @@ const Music = {
     1:        { bpm: 100, key: 57, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], kick: 'x.........x.....', snare: '........x.......', hat: '..x...x...x...x.', bass: 'x...x.o.x...x.o.', arp: 'x.x.x.x.x.x.x.x.', arpWave: 'triangle', arpCut: 2600, pad: true },
     2:        { bpm: 118, key: 50, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x.o.x.o.x.o.x.o.', arp: 'x.xxx.xxx.xxx.xx', arpWave: 'square', arpCut: 1800, pad: true },
     3:        { bpm: 124, key: 52, prog: [[0, 'm'], [-4, 'M'], [5, 'm'], [7, 'M']], kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx', bass: 'xxoxxxoxxxoxxxox', arp: 'x.x.xx.xx.x.xx.x', arpWave: 'sawtooth', arpCut: 1500, pad: true },
+    4:        { bpm: 108, key: 54, prog: [[0, 'm'], [3, 'M'], [-2, 'M'], [-4, 'M']], kick: 'x.......x..x....', snare: '....x.......x...', hat: '..x...x...x...x.', bass: 'x...x...x...x.o.', arp: 'x.xx.xx.x.xx.xx.', arpWave: 'sine', arpCut: 5000, pad: true },
     boss:     { bpm: 140, key: 49, prog: [[0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M']], kick: 'x...x...x...x...', snare: '....x.......x.x.', hat: 'xxxxxxxxxxxxxxxx', bass: 'xoxoxoxoxoxoxoxo', arp: 'xxxxxxxxxxxxxxxx', arpWave: 'sawtooth', arpCut: 2200, pad: false }
   },
   enabled() { return Save.data.config.musica !== false; },
@@ -744,13 +760,57 @@ const Render = {
     3: { sky: [[0, '#0a0208'], [0.5, '#1a0514'], [0.85, '#2a0618'], [1, '#3a0a14']], moon: '255,40,120', moonCore: '255,120,170',
          ground: ['#2a1018', '#16080d', '#080305'], edgeGlow: 'rgba(255,40,120,0.2)', edge: 'rgba(255,90,150,0.95)', groundLines: 'rgba(120,40,60,0.5)',
          grass: null, block: ['#24121c', '#3a1a2a', 'rgba(255,60,140,0.6)', 'rgba(150,60,100,0.6)'],
-         plat: ['#2a1020', '#4a1a36', 'rgba(255,40,100,0.25)', 'rgba(255,110,180,0.95)'], vines: false, embers: true }
+         plat: ['#2a1020', '#4a1a36', 'rgba(255,40,100,0.25)', 'rgba(255,110,180,0.95)'], vines: false, embers: true },
+    4: { sky: [[0, '#02060f'], [0.45, '#0a1c38'], [0.8, '#12385a'], [1, '#1d5a78']], moon: '160,230,255', moonCore: '220,250,255',
+         ground: ['#1f4a66', '#10283c', '#06111c'], edgeGlow: 'rgba(170,235,255,0.22)', edge: 'rgba(220,250,255,0.95)', groundLines: 'rgba(120,190,230,0.35)',
+         grass: null, block: ['#1a3a52', '#2a5878', 'rgba(170,235,255,0.7)', 'rgba(140,200,240,0.6)'],
+         plat: ['#183650', '#2f6a8e', 'rgba(150,220,255,0.25)', 'rgba(210,245,255,0.95)'], vines: false, embers: false }
   },
   T() { return this.themes[this.theme] || this.themes[1]; },
   setTheme(n) { if (this.theme !== n) { this.theme = n; this.buildBackgrounds(); } },
   buildBackgrounds() {
-    if (this.theme === 2) this.buildIndustrial(); else if (this.theme === 3) this.buildCave(); else this.buildJungle();
+    if (this.theme === 2) this.buildIndustrial(); else if (this.theme === 3) this.buildCave(); else if (this.theme === 4) this.buildGlacier(); else this.buildJungle();
     this.skyGrad = null; this.groundGrad = null;
+  },
+  buildGlacier() {
+    const TW = this.TW;
+    this.bgFar = this.makeLayer((g, rnd) => {
+      // aurora boreal
+      for (let i = 0; i < 3; i++) {
+        const y0 = 50 + i * 26, cyc = 2 + i, c = i === 1 ? '120,255,200' : '120,180,255';
+        const gr = g.createLinearGradient(0, y0 - 40, 0, y0 + 40);
+        gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(0.5, `rgba(${c},0.15)`); gr.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = gr; g.beginPath();
+        for (let x = 0; x <= TW; x += 20) g.lineTo(x, y0 - 30 + Math.sin(x / TW * Math.PI * 2 * cyc) * 18);
+        for (let x = TW; x >= 0; x -= 20) g.lineTo(x, y0 + 40 + Math.sin(x / TW * Math.PI * 2 * cyc) * 18);
+        g.closePath(); g.fill();
+      }
+      // montanhas de gelo
+      for (const [col, base, amp, cyc] of [['#122a44', 220, 60, 3], ['#18385a', 250, 42, 5]]) {
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, 300);
+        for (let x = 0; x <= TW; x += 8) { const ph = x / TW * Math.PI * 2; g.lineTo(x, base - Math.abs(Math.sin(ph * cyc)) * amp - Math.abs(Math.sin(ph * cyc * 3)) * amp * 0.22); }
+        g.lineTo(TW, 300); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(210,245,255,0.18)'; g.lineWidth = 1.5; g.beginPath();
+        for (let x = 0; x <= TW; x += 8) { const ph = x / TW * Math.PI * 2; const y = base - Math.abs(Math.sin(ph * cyc)) * amp - Math.abs(Math.sin(ph * cyc * 3)) * amp * 0.22; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+    }, 71);
+    this.bgMid = this.makeLayer((g, rnd) => {
+      for (let i = 0; i < 9; i++) { const x = rnd() * TW, h = 90 + rnd() * 130, w = 14 + rnd() * 16; for (const ox of [-TW, 0, TW]) this.icePillar(g, x + ox, h, w); }
+      for (let i = 0; i < 3; i++) { const x = 60 + rnd() * (TW - 120), h = 170 + rnd() * 60; for (const ox of [-TW, 0, TW]) this.lattice(g, x + ox, h, '#123048', 'rgba(170,235,255,0.9)'); }
+    }, 83);
+    this.flies = [];
+    const rnd = Util.mulberry(97);
+    for (let i = 0; i < 46; i++) this.flies.push({ x: rnd() * TW, y: rnd() * 300, ph: rnd() * 6.28, f: 0.3 + rnd() * 0.45, c: rnd() < 0.7 ? '#eefaff' : '#a8e4ff', s: 0.8 + rnd() * 1.2, fall: 14 + rnd() * 26 });
+  },
+  icePillar(g, x, h, w) {
+    const base = 300, top = base - h;
+    const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    gr.addColorStop(0, '#12304a'); gr.addColorStop(0.45, '#2b6486'); gr.addColorStop(1, '#0e2538');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - w / 2, base); g.lineTo(x - w * 0.3, top + 12); g.lineTo(x, top); g.lineTo(x + w * 0.3, top + 10); g.lineTo(x + w / 2, base); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(200,245,255,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - w * 0.1, base); g.lineTo(x - w * 0.05, top + 16); g.stroke();
+    g.save(); g.shadowColor = '#9ff8ff'; g.shadowBlur = 10; g.fillStyle = 'rgba(200,250,255,0.85)';
+    g.beginPath(); g.moveTo(x, top - 8); g.lineTo(x + 3, top - 2); g.lineTo(x, top + 3); g.lineTo(x - 3, top - 2); g.closePath(); g.fill(); g.restore();
   },
   buildCave() {
     const TW = this.TW;
@@ -994,7 +1054,7 @@ const Render = {
   },
   // névoa colorida rente ao chão, com leve movimento
   drawGroundFog(camX, t) {
-    const T = this.T(), col = this.theme === 2 ? '255,140,60' : (this.theme === 3 ? '255,40,120' : '63,246,255');
+    const T = this.T(), col = this.theme === 2 ? '255,140,60' : (this.theme === 3 ? '255,40,120' : (this.theme === 4 ? '200,240,255' : '63,246,255'));
     const L = camX - 20, Wd = View.worldW + 40;
     ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(0, 238, 0, 302);
@@ -1039,6 +1099,7 @@ const Render = {
       if (x > View.viewW + 5) continue;
       let y = f.y + Math.sin(t * 1.3 + f.ph * 2) * 8;
       if (f.rise) { y = 300 - ((300 - f.y + t * f.rise) % 300); }
+      if (f.fall) { y = (f.y + t * f.fall) % 300; x += Math.sin(t * 1.5 + f.ph) * 6; }
       const a = 0.4 + 0.6 * Math.max(0, Math.sin(t * 2.2 + f.ph));
       ctx.globalAlpha = a * 0.25; ctx.fillStyle = f.c;
       ctx.beginPath(); ctx.arc(x, y, f.s * 3, 0, 6.28); ctx.fill();
@@ -1341,7 +1402,8 @@ const Player = {
     } else {
       const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
       const target = dir * C.speed * (wantCrouch ? C.crouchSpeedMul : 1);
-      const acc = this.onGround ? (dir ? C.accel : C.friction) : C.airAccel;
+      const ice = this.onGround && this.groundRef && this.groundRef.ice;   // gelo: acelera e freia devagar
+      const acc = this.onGround ? (dir ? C.accel : C.friction) * (ice ? (dir ? 0.3 : 0.1) : 1) : C.airAccel;
       this.vx = Util.approach(this.vx, target, acc * dt);
       if (dir) this.facing = dir;
     }
@@ -1508,7 +1570,8 @@ const Player = {
       if (this.dashT <= 0) this.vx = this.dashDir * C.speed * 0.5;
     } else {
       const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
-      const acc = this.onGround ? (dir ? C.accel : C.friction) : C.airAccel;
+      const ice = this.onGround && this.groundRef && this.groundRef.ice;   // gelo: acelera e freia devagar
+      const acc = this.onGround ? (dir ? C.accel : C.friction) * (ice ? (dir ? 0.3 : 0.1) : 1) : C.airAccel;
       this.vx = Util.approach(this.vx, dir * C.speed, acc * dt);
       if (dir) this.facing = dir;
     }
@@ -1851,8 +1914,8 @@ const Enemies = {
     e.dead = true;
     const c = CONFIG.enemies[e.type];
     FX.explosion(e.x, e.y - e.h / 2, 1);
-    Chips.spawn(e.x, e.y - e.h / 2, { soldier: 3, runner: 3, drone: 4, turret: 5 }[e.type] || 2);
-    FX.debris(e.x, e.y - e.h / 2, { soldier: ['#4a4f63', '#2b2e3d', '#5c6278', '#d23cff'], runner: ['#6b2a3a', '#3a1420', '#843347', '#ff7a1a'], drone: ['#2a3448', '#34486a', '#ff8a2a'], turret: ['#2b2e3d', '#4a4f63', '#ff4dd2'] }[e.type] || ['#555'], 9);
+    Chips.spawn(e.x, e.y - e.h / 2, { soldier: 3, runner: 3, drone: 4, turret: 5, shield: 5 }[e.type] || 2);
+    FX.debris(e.x, e.y - e.h / 2, { soldier: ['#4a4f63', '#2b2e3d', '#5c6278', '#d23cff'], runner: ['#6b2a3a', '#3a1420', '#843347', '#ff7a1a'], drone: ['#2a3448', '#34486a', '#ff8a2a'], turret: ['#2b2e3d', '#4a4f63', '#ff4dd2'], shield: ['#4a4f63', '#2b2e3d', '#6ed2ff', '#cdf3ff'] }[e.type] || ['#555'], 9);
     Game.addShake(4, 0.15);
     Game.hitStop = Math.max(Game.hitStop, CONFIG.fx.hitStop);
     Game.registerKill(e.x, e.y - e.h - 6, c.score);
@@ -1895,6 +1958,36 @@ const Enemies = {
           if (e.patrolT <= 0) { e.patrolDir *= -1; e.patrolT = 1.2 + Math.random() * 1.5; }
           if (e.onGround && !Physics.groundAt(e.x + e.patrolDir * 12, e.y)) e.patrolDir *= -1;
           e.vx = e.patrolDir * c.speed * 0.6 * D.speedMul; e.facing = e.patrolDir;
+        }
+        Physics.move(e, dt);
+      } else if (e.type === 'shield') {
+        // escudeiro: escudo frontal bloqueia tiros; vira devagar
+        const c = CONFIG.enemies.shield;
+        if (e.block) e.block = Math.max(0, e.block - dt);
+        if (onScreen && !p.dead && dist < c.range) {
+          const want = dx < 0 ? -1 : 1;
+          if (want !== e.facing) { e.turnT = (e.turnT || 0) + dt; if (e.turnT >= c.turnDelay) { e.facing = want; e.turnT = 0; } } else e.turnT = 0;
+          const front = dx * e.facing > 0;
+          if (front && dist > c.keepDist && e.onGround && Physics.groundAt(e.x + e.facing * 14, e.y)) e.vx = e.facing * c.speed * D.speedMul;
+          else e.vx = Util.approach(e.vx, 0, 400 * dt);
+          if (front) {
+            e.fireT -= dt * D.fireMul;
+            e.tele = e.fireT < c.telegraph ? 1 : 0;
+            if (e.fireT <= 0) {
+              e.tele = 0; e.fireT = c.fireRate * Util.rand(0.85, 1.2);
+              const gx = e.x + e.facing * 15, gy = e.y - 22, lim = c.maxAimDeg * Math.PI / 180;
+              const ang = Util.clamp(Math.atan2((p.y - 16) - gy, Math.abs(p.x - gx)), -lim, lim), sp = c.bulletSpeed * D.speedMul;
+              Pools.bullet({ x: gx, y: gy, vx: Math.cos(ang) * sp * e.facing, vy: Math.sin(ang) * sp, life: c.bulletLife, owner: 'e', dmg: CONFIG.enemyBulletDmg, r: 4 });
+              Pools.particle({ x: gx, y: gy, vx: 0, vy: 0, life: 0.08, color: '#ff4dd2', size: 7, kind: 'flash' });
+              Audio.play('eshot');
+            }
+          } else e.tele = 0;
+        } else {
+          e.tele = 0;
+          e.patrolT -= dt;
+          if (e.patrolT <= 0) { e.patrolDir *= -1; e.patrolT = 1.5 + Math.random() * 1.5; }
+          if (e.onGround && !Physics.groundAt(e.x + e.patrolDir * 12, e.y)) e.patrolDir *= -1;
+          e.vx = e.patrolDir * c.speed * 0.5 * D.speedMul; e.facing = e.patrolDir;
         }
         Physics.move(e, dt);
       } else if (e.type === 'runner') {
@@ -1986,7 +2079,7 @@ const Enemies = {
       ctx.translate(e.x, e.y);
       if (e.type === 'turret') this.drawTurret(e, t);
       else if (e.type === 'drone') this.drawDrone(e, t);
-      else { ctx.scale(e.facing, 1); if (e.type === 'soldier') this.drawSoldier(e, t); else this.drawRunner(e, t); }
+      else { ctx.scale(e.facing, 1); if (e.type === 'soldier') this.drawSoldier(e, t); else if (e.type === 'shield') { this.drawSoldier(e, t); this.drawShield(e, t); } else this.drawRunner(e, t); }
       ctx.restore();
     }
   },
@@ -2033,6 +2126,21 @@ const Enemies = {
     ctx.fillStyle = `rgba(255,42,109,${e.tele ? 0.5 : 0.2})`; ctx.beginPath(); ctx.arc(Math.cos(e.aimA) * 4, -14 + Math.sin(e.aimA) * 4, 5, 0, 6.28); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
   },
+  // escudo hexagonal na frente do escudeiro
+  drawShield(e, t) {
+    const b = e.block > 0, fl = e.flash > 0;
+    ctx.beginPath(); ctx.moveTo(10, -40); ctx.lineTo(17, -35); ctx.lineTo(17, -8); ctx.lineTo(10, -3); ctx.lineTo(7, -8); ctx.lineTo(7, -35); ctx.closePath();
+    const g = ctx.createLinearGradient(7, 0, 17, 0);
+    g.addColorStop(0, b || fl ? 'rgba(255,255,255,0.95)' : 'rgba(40,90,130,0.9)'); g.addColorStop(1, b || fl ? 'rgba(220,250,255,0.9)' : 'rgba(110,210,255,0.75)');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#07101a'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(120,230,255,${b ? 1 : 0.55 + 0.25 * Math.sin(t * 5 + e.x)})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(12, -34); ctx.lineTo(12, -9); ctx.stroke();
+    if (b) { ctx.fillStyle = 'rgba(170,240,255,0.35)'; ctx.beginPath(); ctx.ellipse(13, -21, 10, 20, 0, 0, 6.28); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+  },
+  // o escudo bloqueia tiros que chegam pela frente (de cima, como mira para baixo, passa)
+  shieldBlocks(e, b) { return e.type === 'shield' && !e.dead && b.vx * e.facing < 0 && Math.abs(b.vy) < Math.abs(b.vx) * 1.25; },
   drawSoldier(e, t) {
     const flash = e.flash > 0;
     const walk = Math.abs(e.vx) > 5 ? Math.sin(e.anim * 10) : 0;
@@ -2142,6 +2250,7 @@ const Bullets = {
         let gone = false;
         for (const e of Enemies.list) {
           if (e.dead || !this.hitBody(b, e)) continue;
+          if (Enemies.shieldBlocks(e, b)) { e.block = 0.15; FX.sparks(b.x, b.y, 6, '#bffcff', 150, -b.vx * 0.3, 0); Audio.play('metal'); gone = true; break; }
           if (this.applyHit(b, e, dmgEnemy)) { gone = true; break; }
         }
         if (!gone) for (const pr of Props.list) {
@@ -2452,6 +2561,7 @@ const Boss = {
   spawn(x, kind) {
     if (kind === 'vortex') { this.spawnVortex(x); return; }
     if (kind === 'overlord') { this.spawnOverlord(x); return; }
+    if (kind === 'wyrm') { this.spawnWyrm(x); return; }
     const C = CONFIG.boss;
     Object.assign(this, {
       kind: 'sentinela', score: C.score, active: true, dying: false, x, y: -80, vx: 0, vy: 0, w: C.w, h: C.h, hp: Math.round(C.hp * Game.diff.bossHpMul), maxHp: Math.round(C.hp * Game.diff.bossHpMul), name: C.name,
@@ -2461,9 +2571,9 @@ const Boss = {
     this.shells = []; this.waves = [];
     Game.boss = this;
   },
-  reset() { this.active = false; this.dying = false; this.shells = []; this.waves = []; this.mines = []; Game.boss = null; },
+  reset() { this.active = false; this.dying = false; this.shells = []; this.waves = []; this.mines = []; this.shards = []; this.drops = []; Game.boss = null; },
   damage(d) {
-    if (!this.active || this.dying || this.state === 'intro') return;
+    if (!this.active || this.dying || this.state === 'intro' || this.exposed === false) return;
     this.hp -= d;
     // piscar curto e espaçado: o chefe não fica todo branco sob tiro contínuo
     const now = Game.time;
@@ -2473,13 +2583,271 @@ const Boss = {
   },
   die() {
     this.dying = true; this.deathT = 2.4; this.expT = 0; this.vx = 0;
-    Pools.clearBullets('e'); this.shells = []; this.waves = []; this.mines = [];
+    Pools.clearBullets('e'); this.shells = []; this.waves = []; this.mines = []; this.shards = []; this.drops = [];
   },
   // ===================== roteadores (um objeto, dois chefes) =====================
-  update(dt) { if (this.kind === 'vortex') this.updateVortex(dt); else if (this.kind === 'overlord') this.updateOverlord(dt); else this.updateSentinela(dt); },
+  update(dt) { if (this.kind === 'vortex') this.updateVortex(dt); else if (this.kind === 'overlord') this.updateOverlord(dt); else if (this.kind === 'wyrm') this.updateWyrm(dt); else this.updateSentinela(dt); },
   draw(t) {
-    if (this.active && this.kind !== 'overlord') Render.shadow(this.x, this.y, this.w * 1.1);
-    if (this.kind === 'vortex') this.drawVortex(t); else if (this.kind === 'overlord') this.drawOverlord(t); else this.drawSentinela(t);
+    if (this.active && this.kind !== 'overlord' && this.kind !== 'wyrm') Render.shadow(this.x, this.y, this.w * 1.1);
+    if (this.kind === 'vortex') this.drawVortex(t); else if (this.kind === 'overlord') this.drawOverlord(t); else if (this.kind === 'wyrm') this.drawWyrm(t); else this.drawSentinela(t);
+  },
+  // ===================== CRYO-WYRM (Fase 4) =====================
+  spawnWyrm(x) {
+    const C = CONFIG.wyrm, GY = CONFIG.world.groundY, hp = Math.round(C.hp * Game.diff.bossHpMul);
+    Object.assign(this, {
+      kind: 'wyrm', active: true, dying: false, x, y: GY + 500, vx: 0, vy: 0, w: 46, h: 40, hp, maxHp: hp, name: C.name, score: C.score,
+      facing: -1, state: 'diveTele', t: 1.6, flash: 0, flameCd: 0, last: 'dive', anim: 0, deathT: 0, expT: 0, enraged: false, shots: 1,
+      hx: x, hy: GY + 140, ha: -Math.PI / 2, path: null, crackX: x, exposed: false, wasAbove: false, spitX: x, rainXs: null
+    });
+    this.trail = []; for (let i = 0; i < 90; i++) this.trail.push({ x, y: GY + 140 + i * 3 });
+    this.shards = []; this.drops = []; this.shells = []; this.waves = []; this.mines = [];
+    Game.boss = this;
+  },
+  // segmentos do corpo distribuídos ao longo do rastro da cabeça
+  wyrmSegs() {
+    const C = CONFIG.wyrm, out = [{ x: this.hx, y: this.hy, a: this.ha }];
+    let dist = 0, k = 1, ax = this.hx, ay = this.hy;
+    for (const p of this.trail) {
+      const sl = Math.hypot(p.x - ax, p.y - ay);
+      while (k < C.segs && dist + sl >= k * C.spacing) {
+        const f = sl > 0 ? (k * C.spacing - dist) / sl : 0, sx = ax + (p.x - ax) * f, sy = ay + (p.y - ay) * f, q = out[k - 1];
+        out.push({ x: sx, y: sy, a: Math.atan2(q.y - sy, q.x - sx) });
+        k++;
+      }
+      dist += sl; ax = p.x; ay = p.y;
+      if (k >= C.segs) break;
+    }
+    while (out.length < C.segs) { const q = out[out.length - 1]; out.push({ x: q.x, y: q.y + C.spacing, a: q.a }); }
+    return out;
+  },
+  syncWyrm() {
+    const GY = CONFIG.world.groundY;
+    this.exposed = this.hy < GY - 6 && !this.dying;
+    this.x = this.hx; this.y = this.exposed ? this.hy + 20 : GY + 500;
+    this.facing = Math.cos(this.ha) < 0 ? -1 : 1;
+  },
+  chooseWyrm() {
+    const C = CONFIG.wyrm, p = Player, A = Level.arenaX, E = Level.arenaEnd, mid = (A + E) / 2, sp = this.enraged ? C.rageSpeed : 1;
+    const opts = ['dive', 'spit']; if (this.enraged) opts.push('rain');
+    const pool = opts.filter(o => o !== this.last), a = pool[Math.floor(Math.random() * pool.length)];
+    this.last = a;
+    if (a === 'dive') { this.state = 'diveTele'; this.t = C.dive.tele / sp; this.crackX = Util.clamp(p.x, A + 40, E - 40); this.shots = this.enraged ? 2 : 1; Audio.play('telegraph'); }
+    else if (a === 'spit') { this.spitX = p.x < mid ? E - 70 : A + 70; this.state = 'spitMove'; }
+    else {
+      this.state = 'rainTele'; this.t = C.rain.tele; this.rainXs = [];
+      for (let x = A + 30 + Util.rand(0, C.rain.gap); x < E - 20; x += C.rain.gap) this.rainXs.push(x);
+      Audio.play('warn'); Game.addShake(3, 0.6);
+    }
+  },
+  updateWyrm(dt) {
+    if (!this.active) return;
+    const C = CONFIG.wyrm, D = Game.diff, p = Player, A = Level.arenaX, E = Level.arenaEnd, GY = CONFIG.world.groundY, G = CONFIG.world.gravity;
+    this.flash = Math.max(0, this.flash - dt); this.flameCd = Math.max(0, this.flameCd - dt); this.anim += dt;
+    const sp = this.enraged ? C.rageSpeed : 1, mid = (A + E) / 2;
+    if (this.dying) {
+      this.deathT -= dt; this.expT -= dt;
+      if (this.expT <= 0) {
+        this.expT = 0.12;
+        const vis = this.wyrmSegs().filter(q => q.y < GY), q = vis[Math.floor(Math.random() * vis.length)] || { x: this.hx, y: this.hy };
+        FX.explosion(q.x, q.y, 0.9); Audio.play('explode'); Game.addShake(5, 0.15);
+      }
+      if (this.deathT <= 0) {
+        for (const q of this.wyrmSegs()) if (q.y < GY) FX.explosion(q.x, q.y, 1.1);
+        Audio.play('bigexplode'); Game.addShake(8, 0.6);
+        this.active = false; Game.boss = null;
+        Game.bossDefeated(this.hx, Math.min(this.hy, GY - 40));
+      }
+      this.syncWyrm(); return;
+    }
+    if (!this.enraged && this.hp <= this.maxHp / 2) {
+      this.enraged = true; Audio.play('warn'); Game.addShake(6, 0.4);
+      Game.showBanner('FÚRIA GLACIAL!', C.name + ' ACELERA OS ATAQUES', '#9ff8ff');
+    }
+    const ox = this.hx, oy = this.hy;
+    this.t -= dt;
+    switch (this.state) {
+      case 'under':   // afunda e espera
+        this.hy = Math.min(GY + 280, this.hy + 300 * dt);
+        if (this.t <= 0) { if (this.shots > 0) { this.state = 'diveTele'; this.t = C.dive.tele * 0.7 / sp; this.crackX = Util.clamp(p.x, A + 40, E - 40); Audio.play('telegraph'); } else this.chooseWyrm(); }
+        break;
+      case 'diveTele':   // rachaduras no chão avisam a saída
+        this.hx = Util.approach(this.hx, this.crackX, 900 * dt); this.hy = Util.approach(this.hy, GY + 90, 420 * dt);
+        if (Math.random() < 0.5) Pools.particle({ x: this.crackX + Util.rand(-18, 18), y: GY - 1, vx: Util.rand(-40, 40), vy: Util.rand(-130, -40), life: 0.4, color: '#dff6ff', size: 2, kind: 'dot', grav: 500 });
+        if (Math.random() < 0.15) Game.addShake(1.5, 0.1);
+        if (this.t <= 0) {
+          this.hx = this.crackX; this.hy = GY + 90;
+          const dir = this.crackX < mid ? 1 : -1;
+          this.path = { x0: this.crackX, x1: Util.clamp(this.crackX + dir * C.dive.span, A + 30, E - 30), k: 0, dur: C.dive.dur / sp };
+          this.state = 'dive'; Audio.play('explode'); Game.addShake(5, 0.25);
+          for (let i = 0; i < 16; i++) Pools.particle({ x: this.crackX + Util.rand(-14, 14), y: GY - 2, vx: Util.rand(-160, 160), vy: Util.rand(-320, -120), life: 0.7, color: i % 2 ? '#e8fbff' : '#7fd8ff', size: Util.rand(2, 4), kind: 'dot', grav: 800 });
+        }
+        break;
+      case 'dive': {
+        const P = this.path; P.k += dt / P.dur;
+        const k = Math.min(1, P.k), base = GY + 90, peak = GY - C.dive.peak;
+        this.hx = Util.lerp(P.x0, P.x1, k); this.hy = base - (base - peak) * 4 * k * (1 - k);
+        if (P.k >= 1) { this.shots--; this.state = 'under'; this.t = this.shots > 0 ? 0.65 : C.idleTime / sp / D.fireMul + 0.3; }
+        break;
+      }
+      case 'spitMove':   // vai por baixo da terra até a borda da arena
+        this.hy = Util.approach(this.hy, GY + 110, 400 * dt); this.hx = Util.approach(this.hx, this.spitX, 650 * dt);
+        if (Math.abs(this.hx - this.spitX) < 2 && this.hy >= GY + 100) { this.state = 'spitRise'; Audio.play('heavy'); }
+        break;
+      case 'spitRise':
+        this.hy = Util.approach(this.hy, GY - C.spit.height, 420 * dt);
+        if (this.hy <= GY - C.spit.height + 0.5) { this.state = 'spitTele'; this.t = C.spit.tele / sp; Audio.play('telegraph'); }
+        break;
+      case 'spitTele':
+        if (this.t <= 0) {
+          const mx = this.hx + Math.cos(this.ha) * 22, my = this.hy + Math.sin(this.ha) * 22, T = C.spit.flight;
+          for (let i = 0; i < C.spit.count; i++) {
+            const tx = Util.clamp(p.x + (i - (C.spit.count - 1) / 2) * C.spit.spread, A + 10, E - 10);
+            this.shards.push({ x: mx, y: my, vx: (tx - mx) / T, vy: (GY - my - 0.5 * G * T * T) / T });
+          }
+          Audio.play('glass'); Audio.play('eshot');
+          Pools.particle({ x: mx, y: my, vx: 0, vy: 0, life: 0.12, color: '#bff4ff', size: 14, kind: 'flash' });
+          this.state = 'spitHold'; this.t = C.spit.hold / sp;
+        }
+        break;
+      case 'spitHold':   // janela para atacar a cabeça
+        if (this.t <= 0) { this.state = 'under'; this.t = C.idleTime / sp / D.fireMul + 0.4; this.shots = 0; }
+        break;
+      case 'rainTele':   // marcas no chão: estalactites caem do teto
+        this.hy = Math.min(GY + 280, this.hy + 300 * dt);
+        if (this.t <= 0) {
+          for (const x of this.rainXs) this.drops.push({ x, y: -30 - Math.random() * 30, vy: 0 });
+          this.state = 'under'; this.t = C.idleTime / sp + 0.9; this.shots = 0;
+        }
+        break;
+    }
+    // rastro da cabeça e ângulo
+    const mdx = this.hx - ox, mdy = this.hy - oy;
+    if (this.state === 'spitTele' || this.state === 'spitHold') {
+      const want = Math.atan2(Util.clamp((p.y - 20) - this.hy, -40, 60), p.x - this.hx);
+      this.ha += (want - this.ha) * Math.min(1, dt * 6);
+    } else if (Math.hypot(mdx, mdy) > 0.3) {
+      let want = Math.atan2(mdy, mdx), d = want - this.ha;
+      while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      this.ha += d * Math.min(1, dt * 14);
+    }
+    if (Math.hypot(this.hx - this.trail[0].x, this.hy - this.trail[0].y) > 2) { this.trail.unshift({ x: this.hx, y: this.hy }); if (this.trail.length > 140) this.trail.length = 140; }
+    // spray de gelo ao atravessar o chão
+    const above = this.hy < GY;
+    if (above !== this.wasAbove) {
+      for (let i = 0; i < 10; i++) Pools.particle({ x: this.hx + Util.rand(-12, 12), y: GY - 2, vx: Util.rand(-130, 130), vy: Util.rand(-260, -80), life: 0.6, color: i % 2 ? '#e8fbff' : '#8fd8ff', size: Util.rand(1.5, 3.5), kind: 'dot', grav: 800 });
+      Audio.play('land'); this.wasAbove = above;
+    }
+    this.syncWyrm();
+    // contato com o corpo
+    if (!p.dead) {
+      const segs = this.wyrmSegs(), pcx = p.x, pcy = p.y - p.h / 2;
+      for (let i = 0; i < segs.length; i++) {
+        const q = segs[i]; if (q.y > GY + 4) continue;
+        const r = i === 0 ? 18 : 15 - i * 0.5;
+        if (Math.abs(q.x - pcx) < r + p.w / 2 && Math.abs(q.y - pcy) < r + p.h / 2 - 4) { p.hurt(C.contactDmg, q.x); break; }
+      }
+    }
+    // estilhaços cuspidos
+    for (const s of this.shards) {
+      s.vy += G * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (!p.dead && Math.abs(s.x - p.x) < 6 + p.w / 2 && s.y > p.y - p.h && s.y < p.y + 4 && p.hurt(1, s.x)) s.done = true;
+      if (s.y >= GY - 2) s.done = true;
+      if (s.done) { FX.sparks(s.x, Math.min(s.y, GY - 3), 6, '#dff8ff', 140); }
+    }
+    this.shards = this.shards.filter(s => !s.done);
+    // chuva de estalactites
+    for (const d of this.drops) {
+      d.vy += G * 0.8 * dt; d.y += d.vy * dt;
+      if (!p.dead && Math.abs(d.x - p.x) < 6 + p.w / 2 && d.y > p.y - p.h && d.y - 30 < p.y && p.hurt(1, d.x)) d.done = true;
+      if (d.y >= GY - 2) d.done = true;
+      if (d.done) { FX.sparks(d.x, Math.min(d.y, GY - 3), 10, '#dff8ff', 170); FX.debris(d.x, GY - 6, ['#e8fbff', '#9fd8f5', '#5fb6e6'], 4); Audio.play('glass'); }
+    }
+    this.drops = this.drops.filter(d => !d.done);
+  },
+  drawWyrm(t) {
+    const C = CONFIG.wyrm, GY = CONFIG.world.groundY, ice = (x, y, a, s) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+      ctx.fillStyle = '#e8fbff'; ctx.strokeStyle = '#0a1a28'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-5, -3.5); ctx.lineTo(-3, 0); ctx.lineTo(-5, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
+    // avisos: rachaduras / marcas da chuva
+    if (this.active && this.state === 'diveTele') {
+      const k = Math.min(1, 1 - this.t / CONFIG.wyrm.dive.tele), x = this.crackX;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(150,235,255,${0.5 + 0.4 * Math.sin(t * 30)})`; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const dir of [-1, 1]) { let px = x, py = GY; ctx.moveTo(px, py); for (let i = 1; i <= 4; i++) { px = x + dir * i * 9 * (0.4 + k); py = GY - (i % 2 ? 2.5 : 0.5); ctx.lineTo(px, py); } }
+      ctx.stroke();
+      const g = ctx.createRadialGradient(x, GY, 0, x, GY, 34);
+      g.addColorStop(0, `rgba(150,235,255,${0.35 * k})`); g.addColorStop(1, 'rgba(150,235,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, GY, 34, 10, 0, 0, 6.28); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#dff8ff'; ctx.fillText('!', x, GY - 10);
+    }
+    if (this.active && this.state === 'rainTele' && this.rainXs) for (const x of this.rainXs) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(150,235,255,${0.5 + 0.4 * Math.sin(t * 24)})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, GY - 1, 14, 4, 0, 0, 6.28); ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = 'rgba(150,235,255,0.35)'; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, GY - 6); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const d of this.drops) {
+      ctx.strokeStyle = 'rgba(150,235,255,0.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(d.x, GY - 1, 12, 3.5, 0, 0, 6.28); ctx.stroke();
+      const gr = ctx.createLinearGradient(0, d.y - 30, 0, d.y); gr.addColorStop(0, '#e8fbff'); gr.addColorStop(1, '#5fb6e6');
+      ctx.fillStyle = gr; ctx.strokeStyle = '#0a1a28'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(d.x - 7, d.y - 30); ctx.lineTo(d.x + 7, d.y - 30); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    for (const s of this.shards) ice(s.x, s.y, Math.atan2(s.vy, s.vx), 1.4);
+    if (!this.active) return;
+    // corpo (só a parte acima do chão)
+    const segs = this.wyrmSegs(), fl = this.flash > 0 || (this.dying && Math.floor(t * 20) % 2 === 0), rage = this.enraged;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(Level.arenaX - 300, -500, Level.arenaEnd - Level.arenaX + 600, GY + 500); ctx.clip();
+    for (let i = segs.length - 1; i >= 1; i--) {
+      const q = segs[i]; if (q.y > GY + 20) continue;
+      const r = 15 - i * 0.55;
+      const nx = -Math.sin(q.a), ny = Math.cos(q.a), up = ny < 0 ? 1 : -1;
+      // espinho de gelo
+      ctx.fillStyle = fl ? '#fff' : '#cdf3ff'; ctx.strokeStyle = '#08131f'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(q.x + nx * up * (r - 2) - Math.cos(q.a) * 4, q.y + ny * up * (r - 2) - Math.sin(q.a) * 4);
+      ctx.lineTo(q.x + nx * up * (r + 8), q.y + ny * up * (r + 8));
+      ctx.lineTo(q.x + nx * up * (r - 2) + Math.cos(q.a) * 4, q.y + ny * up * (r - 2) + Math.sin(q.a) * 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const g = ctx.createLinearGradient(q.x, q.y - r, q.x, q.y + r);
+      g.addColorStop(0, fl ? '#fff' : '#bfe6fb'); g.addColorStop(1, fl ? '#fff' : '#2c5674');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.28); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = rage ? 'rgba(255,80,220,0.8)' : 'rgba(120,230,255,0.75)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(q.x, q.y, r * 0.62, q.a + 1.2, q.a + 5.1); ctx.stroke();
+    }
+    // cabeça
+    ctx.save(); ctx.translate(this.hx, this.hy); ctx.rotate(this.ha); if (Math.cos(this.ha) < 0) ctx.scale(1, -1);
+    const open = this.state === 'spitTele' ? 0.25 + 0.2 * Math.sin(t * 30) : (this.state === 'spitHold' ? 0.35 : 0.1);
+    ctx.strokeStyle = '#08131f'; ctx.lineWidth = 1.2;
+    // mandíbulas
+    for (const sgn of [-1, 1]) {
+      ctx.save(); ctx.rotate(sgn * open);
+      ctx.fillStyle = fl ? '#fff' : '#8fb9d4';
+      ctx.beginPath(); ctx.moveTo(6, sgn * 4); ctx.lineTo(30, sgn * 3); ctx.lineTo(24, sgn * 11); ctx.lineTo(4, sgn * 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8fbff'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(10 + k * 6, sgn * 4); ctx.lineTo(13 + k * 6, sgn * 0.5); ctx.lineTo(16 + k * 6, sgn * 4); ctx.fill(); }
+      ctx.restore();
+    }
+    const hg = ctx.createLinearGradient(0, -16, 0, 14); hg.addColorStop(0, fl ? '#fff' : '#e3f6ff'); hg.addColorStop(1, fl ? '#fff' : '#3b6f92');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(2, 0, 19, 14, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = fl ? '#fff' : '#cdf3ff';
+    for (const [x, h] of [[-10, 12], [-2, 15], [6, 10]]) { ctx.beginPath(); ctx.moveTo(x - 4, -11); ctx.lineTo(x - 2, -11 - h); ctx.lineTo(x + 4, -12); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    const eye = rage ? '255,60,220' : '90,235,255';
+    ctx.fillStyle = '#0a1622'; ctx.beginPath(); ctx.ellipse(9, -5, 5, 3.5, -0.2, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(${eye},0.95)`; ctx.beginPath(); ctx.ellipse(10, -5, 3, 2, -0.2, 0, 6.28); ctx.fill();
+    ctx.fillStyle = `rgba(${eye},0.25)`; ctx.beginPath(); ctx.arc(10, -5, 8, 0, 6.28); ctx.fill();
+    if (this.state === 'spitTele') {
+      const k = 1 - Math.max(0, this.t) / (C.spit.tele / (rage ? C.rageSpeed : 1));
+      const mg = ctx.createRadialGradient(26, 0, 0, 26, 0, 8 + k * 14); mg.addColorStop(0, 'rgba(220,250,255,0.9)'); mg.addColorStop(1, 'rgba(120,220,255,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(26, 0, 8 + k * 14, 0, 6.28); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    ctx.restore();
   },
   // ===================== OVERLORD-X9 (Fase 3) =====================
   spawnOverlord(x) {
@@ -3292,10 +3660,136 @@ const Level = {
   length: 9200, arenaX: 8500, arenaEnd: 9140, bossKind: 'sentinela',
   solids: [], oneways: [], spawns: [], signs: [], checkpoints: [], lasers: [], movers: [], decor: [],
   build(phase) {
-    this.lasers = []; this.movers = []; this.decor = [];
-    if (phase === 3) this.buildPhase3(); else if (phase === 2) this.buildPhase2(); else this.buildPhase1();
+    this.lasers = []; this.movers = []; this.decor = []; this.icicles = []; this.decorKind = 'reactor'; this.pitGlow = null;
+    if (phase === 4) this.buildPhase4(); else if (phase === 3) this.buildPhase3(); else if (phase === 2) this.buildPhase2(); else this.buildPhase1();
     Render.setTheme(phase);
     Physics.solids = this.solids; Physics.oneways = this.oneways;
+  },
+  // ---------------- FASE 4 — GELEIRA CRIOGÊNICA ----------------
+  buildPhase4() {
+    const G = CONFIG.world.groundY;
+    Object.assign(this, { name: 'GELEIRA CRIOGÊNICA', length: 9000, arenaX: 8300, arenaEnd: 8940, bossKind: 'wyrm' });
+    const GR = (x0, x1, ice) => ({ x: x0, y: G, w: x1 - x0, h: 120, kind: 'ground', ice: !!ice });
+    const B = (x, h, w) => ({ x, y: G - h, w, h, kind: 'block' });
+    this.solids = [
+      GR(-200, 1100), GR(1100, 1700, true), GR(1790, 2500), GR(2500, 3200, true), GR(3400, 4300), GR(4300, 5000, true),
+      GR(5000, 5600), GR(5690, 6500, true), GR(6500, 7300), GR(7390, 7900, true), GR(7900, 9100),
+      B(900, 40, 90), B(2200, 50, 100), B(3700, 44, 90), B(4100, 60, 80), B(5300, 50, 100), B(6900, 46, 110), B(7600, 40, 90),
+      { x: this.arenaEnd, y: 0, w: 80, h: G, kind: 'wall' }
+    ];
+    const O = (x, h, w) => ({ x, y: G - h, w });
+    const M = (x0, h, w, rx, ry, period, ph) => ({ mover: true, x0, y0: G - h, x: x0, y: G - h, w, rx, ry, period, ph, dx: 0, dy: 0 });
+    this.movers = [M(3202, 0, 80, 118, 0, 3.2, 0)];
+    this.oneways = [
+      O(600, 90, 120), O(1300, 110, 130), O(1950, 95, 120), O(2700, 120, 130), O(3000, 90, 110), O(3800, 110, 120),
+      O(4600, 100, 140), O(4950, 150, 110), O(5450, 110, 120), O(5900, 100, 130), O(6200, 150, 110), O(6700, 100, 120),
+      O(7100, 120, 130), O(7700, 95, 110), O(8440, 95, 90), O(8710, 95, 90),
+      ...this.movers
+    ];
+    const S = (x, type, h = 0, item) => ({ x, type, y: G - h, item });
+    this.spawns = [
+      S(450, 'soldier'), S(620, 'soldier', 90), S(780, 'runner'), S(930, 'shield', 40), S(1150, 'runner'), S(1320, 'soldier', 110),
+      S(1500, 'shield'), S(1600, 'drone', 180), S(1900, 'runner'), S(1980, 'soldier', 95), S(2230, 'turret', 50), S(2350, 'shield'),
+      S(2450, 'runner'), S(2600, 'drone', 170), S(2720, 'soldier', 120), S(2850, 'shield'), S(3000, 'soldier', 90), S(3100, 'runner'),
+      S(3450, 'runner'), S(3550, 'shield'), S(3730, 'turret', 44), S(3830, 'soldier', 110), S(3950, 'drone', 180), S(4120, 'turret', 60),
+      S(4250, 'shield'), S(4480, 'mech'),
+      S(4600, 'runner'), S(4650, 'soldier', 100), S(4720, 'shield'), S(4800, 'runner'), S(4980, 'soldier', 150), S(5050, 'drone', 190),
+      S(5150, 'shield'), S(5330, 'turret', 50), S(5470, 'soldier', 110), S(5550, 'runner'),
+      S(5750, 'shield'), S(5920, 'soldier', 100), S(6000, 'drone', 170), S(6100, 'runner'), S(6230, 'soldier', 150), S(6350, 'shield'), S(6450, 'runner'),
+      S(6600, 'shield'), S(6720, 'soldier', 100), S(6930, 'turret', 46), S(7120, 'soldier', 120), S(7200, 'shield'), S(7250, 'drone', 180),
+      S(7450, 'runner'), S(7620, 'turret', 40), S(7720, 'soldier', 95), S(7800, 'shield'), S(7850, 'drone', 170),
+      S(8050, 'shield'), S(8120, 'runner'), S(8200, 'soldier'),
+      S(380, 'crate', 0, 'bombs'), S(1250, 'capsule', 0, 'spread'), S(2000, 'crate', 95, 'repair'), S(2560, 'crate', 0, 'ammo'),
+      S(3480, 'capsule', 0, 'laser'), S(4300, 'crate', 0, 'repair'), S(4620, 'crate', 100, 'bombs'), S(5420, 'capsule', 0, 'flame'),
+      S(6150, 'crate', 0, 'repair'), S(6780, 'capsule', 0, 'spread'), S(7400, 'crate', 0, 'bombs'), S(8000, 'crate', 0, 'repair'), S(8230, 'crate', 0, 'ammo')
+    ].sort((a, b) => a.x - b.x);
+    this.signs = [];
+    this.icicles = [1200, 1420, 2620, 2880, 3560, 4760, 5850, 6080, 6320, 7480, 7760].map((x, i) => ({ x, len: 34 + (i * 7) % 20, state: 'hang', y: 0, vy: 0, t: 0 }));
+    this.iceTop = CONFIG.camera.top;
+    this.decor = [700, 1900, 3600, 4800, 6100, 7200, 8000]; this.decorKind = 'crystal';
+    this.pitGlow = '90,200,255';
+    this.checkpoints = [{ x: 80 }, { x: 4380 }, { x: 7950 }];
+  },
+  // estalactites: tremem quando o jogador se aproxima e caem
+  updateIcicles(dt) {
+    const p = Player;
+    for (const ic of this.icicles) {
+      if (ic.gy === undefined) { const g = Physics.groundBelow(ic.x, 60); ic.gy = isFinite(g) ? g : 420; }
+      if (ic.state === 'hang') {
+        if (!p.dead && ic.x - p.x < 140 && ic.x - p.x > -30) { ic.state = 'shake'; ic.t = 0.6; Audio.play('crack'); }
+      } else if (ic.state === 'shake') {
+        ic.t -= dt;
+        if (Math.random() < 0.3) Pools.particle({ x: ic.x + Util.rand(-5, 5), y: this.iceTop + 4, vx: 0, vy: 30, life: 0.5, color: '#dff8ff', size: 1.2, kind: 'dot', grav: 300 });
+        if (ic.t <= 0) { ic.state = 'fall'; ic.vy = 0; }
+      } else if (ic.state === 'fall') {
+        ic.vy += CONFIG.world.gravity * dt; ic.y += ic.vy * dt;
+        const tip = this.iceTop + ic.y + ic.len;
+        if (!p.dead && Math.abs(p.x - ic.x) < 6 + p.w / 2 && tip > p.y - p.h && tip - ic.len < p.y && p.hurt(1, ic.x)) this.shatterIcicle(ic);
+        else if (tip >= ic.gy) this.shatterIcicle(ic);
+      }
+    }
+  },
+  shatterIcicle(ic) {
+    ic.state = 'gone';
+    const y = Math.min(ic.gy, this.iceTop + ic.y + ic.len);
+    FX.sparks(ic.x, y - 4, 12, '#dff8ff', 180);
+    FX.debris(ic.x, y - 6, ['#e8fbff', '#9fd8f5', '#5fb6e6'], 6);
+    Audio.play('glass');
+  },
+  resetIcicles(fromX) { for (const ic of this.icicles) if (ic.x > fromX - 60) { ic.state = 'hang'; ic.y = 0; ic.vy = 0; } },
+  drawIcicles(L, R, t) {
+    for (const ic of this.icicles) {
+      if (ic.x < L - 30 || ic.x > R + 30) continue;
+      ctx.fillStyle = '#163048'; ctx.beginPath(); ctx.ellipse(ic.x, this.iceTop, 17, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(220,250,255,0.5)'; ctx.fillRect(ic.x - 14, this.iceTop + 4, 28, 1.5);
+      if (ic.state === 'gone') continue;
+      const sh = ic.state === 'shake' ? Util.rand(-1.5, 1.5) : 0, top = this.iceTop + 2 + ic.y, tip = top + ic.len, x = ic.x + sh;
+      if (ic.state !== 'hang' && ic.gy < 400) {
+        ctx.strokeStyle = `rgba(150,235,255,${0.45 + 0.4 * Math.sin(t * 26)})`; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(ic.x, ic.gy - 1, 11, 3.5, 0, 0, 6.28); ctx.stroke();
+      }
+      const gr = ctx.createLinearGradient(0, top, 0, tip); gr.addColorStop(0, '#e8fbff'); gr.addColorStop(1, '#5fb6e6');
+      ctx.fillStyle = gr; ctx.strokeStyle = '#0a1a28'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - 7, top); ctx.lineTo(x + 7, top); ctx.lineTo(x + 1.2, tip - 4); ctx.lineTo(x, tip); ctx.lineTo(x - 1.2, tip - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(x - 3.5, top + 2, 1.2, ic.len * 0.5);
+      if (ic.state === 'shake') {
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x, tip - 6, 0, x, tip - 6, 14); g.addColorStop(0, 'rgba(160,240,255,0.5)'); g.addColorStop(1, 'rgba(160,240,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, tip - 6, 14, 0, 6.28); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+  },
+  // cristais de gelo decorativos
+  drawCrystal(x, t) {
+    const G = 300, pulse = 0.5 + 0.5 * Math.sin(t * 2 + x);
+    for (const [ox, h, w, lean] of [[-18, 70, 18, -10], [16, 55, 16, 8], [0, 108, 24, 0], [-6, 40, 12, -4]]) {
+      const cx = x + ox;
+      ctx.beginPath(); ctx.moveTo(cx - w / 2, G); ctx.lineTo(cx - w * 0.35 + lean, G - h * 0.85); ctx.lineTo(cx + lean, G - h); ctx.lineTo(cx + w * 0.35 + lean, G - h * 0.85); ctx.lineTo(cx + w / 2, G); ctx.closePath();
+      const gr = ctx.createLinearGradient(0, G - h, 0, G); gr.addColorStop(0, 'rgba(220,250,255,0.7)'); gr.addColorStop(1, 'rgba(50,120,170,0.4)');
+      ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = 'rgba(230,252,255,0.65)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x, G - 50, 0, x, G - 50, 70); g.addColorStop(0, `rgba(140,230,255,${0.08 + 0.08 * pulse})`); g.addColorStop(1, 'rgba(140,230,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, G - 50, 70, 0, 6.28); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  },
+  // brilho do gelo escorregadio por cima do chão
+  drawIce(L, R, t) {
+    for (const s of this.solids) {
+      if (!s.ice || s.x + s.w < L || s.x > R) continue;
+      const x0 = Math.max(s.x, L), x1 = Math.min(s.x + s.w, R);
+      const ig = ctx.createLinearGradient(0, s.y, 0, s.y + 16); ig.addColorStop(0, 'rgba(210,248,255,0.5)'); ig.addColorStop(1, 'rgba(160,220,255,0)');
+      ctx.fillStyle = ig; ctx.fillRect(x0, s.y, x1 - x0, 16);
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let x = Math.floor(x0 / 37) * 37; x < x1; x += 37) { ctx.moveTo(x, s.y + 3); ctx.lineTo(x + 9, s.y + 11); }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x0, s.y, x1 - x0, 1.3);
+      ctx.globalCompositeOperation = 'lighter';
+      const off = (t * 120) % 400;
+      for (let x = Math.floor(s.x / 400) * 400 + off; x < x1; x += 400) if (x > x0 - 24) { ctx.fillStyle = 'rgba(220,250,255,0.28)'; ctx.fillRect(x, s.y, 26, 3); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
   },
   // ---------------- FASE 3 — NÚCLEO SUBTERRÂNEO ----------------
   buildPhase3() {
@@ -3350,7 +3844,7 @@ const Level = {
       { x: 7720, y: 150, lines: ['BION-WALKER DISPONÍVEL', 'Leve-o até o núcleo'] },
       { x: 8200, y: 140, lines: ['NÚCLEO: OVERLORD-X9', 'Abaixo de 50%: SOBRECARGA'] }
     ];
-    this.decor = [600, 1600, 3500, 4750, 6000, 7050, 7900];
+    this.decor = [600, 1600, 3500, 4750, 6000, 7050, 7900]; this.pitGlow = '255,30,80';
     this.checkpoints = [{ x: 80 }, { x: 4300 }, { x: 7560 }];
   },
   updateMovers() {
@@ -3536,11 +4030,11 @@ const Level = {
   openGate() { const i = this.solids.findIndex(s => s.kind === 'gate'); if (i >= 0) this.solids.splice(i, 1); },
   draw(camX, t) {
     const L = camX - 40, R = camX + View.worldW + 40;
-    for (const dx of this.decor) if (dx > L - 60 && dx < R + 60) this.drawReactor(dx, t);
-    if (this.movers.length) {
+    for (const dx of this.decor) if (dx > L - 60 && dx < R + 60) { if (this.decorKind === 'crystal') this.drawCrystal(dx, t); else this.drawReactor(dx, t); }
+    if (this.pitGlow) {
       // brilho do abismo (visível nos poços)
       const g = ctx.createLinearGradient(0, 300, 0, 360);
-      g.addColorStop(0, 'rgba(40,0,10,1)'); g.addColorStop(1, 'rgba(255,30,80,0.55)');
+      g.addColorStop(0, 'rgba(4,4,12,1)'); g.addColorStop(1, `rgba(${this.pitGlow},0.55)`);
       ctx.fillStyle = g; ctx.fillRect(L, 300, R - L, 60);
     }
     // placas holográficas
@@ -3637,6 +4131,7 @@ const Level = {
       ctx.fillStyle = T.edge; ctx.fillRect(x0, s.y, x1 - x0, 1.5);
       ctx.globalCompositeOperation = 'source-over';
     }
+    if (this.icicles.length) this.drawIce(L, R, t);
     // plataformas suspensas
     for (const p of this.oneways) {
       if (p.x + p.w < L || p.x > R) continue;
@@ -3674,6 +4169,7 @@ const Level = {
       ctx.globalCompositeOperation = 'source-over';
     }
     if (this.lasers.length) this.drawLasers(L, R, t);
+    if (this.icicles.length) this.drawIcicles(L, R, t);
   }
 };
 
@@ -3802,6 +4298,13 @@ const Hints = {
         { id: 'tunnel', x: 2620, title: 'TÚNEL ESTREITO', sub: 'Mechas não passam por aqui' },
         { id: 'mech3', x: 7640, title: 'BION-WALKER', sub: 'Leve o mecha até o núcleo' },
         { id: 'boss3', x: 8180, title: 'NÚCLEO: OVERLORD-X9', sub: 'Abaixo de 50% ele entra em SOBRECARGA', always: true }
+      ],
+      4: [
+        { id: 'ice', x: 1000, title: 'GELO ESCORREGADIO', sub: 'Freie antes da beira dos poços' },
+        { id: 'shieldguard', x: 850, title: 'SOLDADO ESCUDEIRO', sub: 'O escudo bloqueia tiros de frente: use bomba, faca ou ataque por trás' },
+        { id: 'icicle', x: 1080, title: 'ESTALACTITES', sub: 'Elas tremem antes de cair' },
+        { id: 'mech4', x: 4420, title: 'BION-WALKER', sub: 'Mísseis passam por cima dos escudos' },
+        { id: 'boss4', x: 8180, title: 'PERIGO: CRYO-WYRM', sub: 'Rachaduras no chão avisam onde ele vai sair', always: true }
       ]
     };
   },
@@ -3818,12 +4321,13 @@ const Hints = {
       this.queue.push(h);
       if (!h.always) { seen.push(h.id); Save.write(); }
     }
+    if (Game.banner) return;   // espera o aviso grande sumir
     if (this.cur) { this.cur.t -= dt; if (this.cur.t <= 0) this.cur = null; }
     if (!this.cur && this.queue.length) { this.cur = Object.assign({ t: 4.5, max: 4.5 }, this.queue.shift()); Audio.play('select'); }
   },
   draw(t) {
     const h = this.cur;
-    if (!h) return;
+    if (!h || Game.banner) return;
     const age = h.max - h.t, a = Math.min(1, age / 0.25, h.t / 0.4);
     const cx = View.viewW / 2, y = (Game.boss ? 52 : 312) + (1 - Math.min(1, age / 0.25)) * 8;
     ctx.save(); ctx.globalAlpha = a;
@@ -3892,6 +4396,7 @@ const Game = {
   },
   respawnAtCheckpoint() {
     const cp = Level.checkpoints[this.cpIdx];
+    Level.resetIcicles(cp.x);
     Enemies.list = []; Props.list = []; Allies.list = []; Items.list = []; Bombs.list = []; MechUnits.list = []; Missiles.list = []; Chips.list = [];
     Pools.clearBullets(); Boss.reset(); Level.openGate();
     this.arena = false; this.combo = 0; this.comboT = 0;
@@ -3911,7 +4416,7 @@ const Game = {
     Enemies.list = []; Pools.clearBullets('e');
     Level.closeGate();
     Music.play('boss');
-    Boss.spawn(Level.bossKind === 'vortex' ? (Level.arenaX + Level.arenaEnd) / 2 : (Level.bossKind === 'overlord' ? Level.arenaEnd - 75 : Level.arenaEnd - 110), Level.bossKind);
+    Boss.spawn((Level.bossKind === 'vortex' || Level.bossKind === 'wyrm') ? (Level.arenaX + Level.arenaEnd) / 2 : (Level.bossKind === 'overlord' ? Level.arenaEnd - 75 : Level.arenaEnd - 110), Level.bossKind);
     this.showBanner('ALERTA!', Boss.name + ' DETECTADA', '#ff2a6d');
     Audio.play('warn');
   },
@@ -3936,7 +4441,7 @@ const Game = {
   finishPhase() {
     const ps = this.phaseStart || { kills: 0, allies: 0, time: 0 };
     this.phaseStats = { chips: this.phaseChips || 0, score: this.score, kills: this.stats.kills - ps.kills, allies: this.stats.allies - ps.allies, maxCombo: this.phaseMaxCombo || 0, time: this.stats.time - ps.time };
-    Save.data.progresso.faseDesbloqueada = Math.min(3, Math.max(Save.data.progresso.faseDesbloqueada, this.phase + 1));
+    Save.data.progresso.faseDesbloqueada = Math.min(CONFIG.phasesAvailable, Math.max(Save.data.progresso.faseDesbloqueada, this.phase + 1));
     this.newRecord = false;
     this.saveRecord();
     this.goto('result');
@@ -4066,6 +4571,7 @@ const Game = {
     }
     Player.update(dt);
     Level.updateLasers();
+    if (Level.icicles.length) Level.updateIcicles(dt);
     this.updateCamera(dt);
 
     // checkpoints
@@ -4550,10 +5056,11 @@ const UI = {
     ctx.save(); ctx.globalAlpha = a;
     const g = ctx.createLinearGradient(0, 0, View.viewW, 0);
     g.addColorStop(0, 'rgba(2,4,12,0)'); g.addColorStop(0.5, 'rgba(2,4,12,0.6)'); g.addColorStop(1, 'rgba(2,4,12,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 96, View.viewW, 62);
+    ctx.fillStyle = g; ctx.fillRect(0, 96, View.viewW, 76);
     this.neonText('SETOR ' + Game.phase, cx, 128, 26, '#7dffb0', '#55ff9a');
     try { ctx.letterSpacing = '3px'; } catch (e) {}
     this.neonText(this.phaseNames[Game.phase], cx, 148, 11, '#bffcff', '#3ff6ff', 700);
+    if (this.phaseStory[Game.phase]) { try { ctx.letterSpacing = '0px'; } catch (e) {} ctx.font = Fonts.ui(600, 10); ctx.fillStyle = '#9fc4d4'; ctx.textAlign = 'center'; ctx.fillText(this.phaseStory[Game.phase], cx, 164); }
     try { ctx.letterSpacing = '0px'; } catch (e) {}
     ctx.restore();
   },
@@ -4569,7 +5076,8 @@ const UI = {
     ctx.fillStyle = lg; ctx.fillRect(cx - lw, y + 40, lw * 2, 1.5);
   },
   // ---------- Menus (coordenadas do mundo)
-  phaseNames: ['', 'SELVA BIOLUMINESCENTE', 'RUÍNAS DA TORRE DE REDE', 'NÚCLEO SUBTERRÂNEO'],
+  phaseNames: ['', 'SELVA BIOLUMINESCENTE', 'RUÍNAS DA TORRE DE REDE', 'NÚCLEO SUBTERRÂNEO', 'GELEIRA CRIOGÊNICA'],
+  phaseStory: ['', 'O vírus corrompeu os guardiões da reserva', 'Sinais corrompidos vêm da torre de rede', 'A origem do vírus está no núcleo', 'Um fragmento do vírus fugiu para a geleira'],
   menuItems() {
     const st = Game.state, rec = Save.data.recordes, cf = Save.data.config;
     if (st === 'options') return { y: 94, w: 310, items: [
@@ -4842,7 +5350,7 @@ const UI = {
       const gl = Math.sin(t * 3) * 2;
       this.neonText('VITÓRIA!', cx, 70 + gl, 42, '#e9fff3', '#55ff9a');
       ctx.font = '9px monospace'; ctx.fillStyle = '#bfe9d8'; ctx.textAlign = 'center';
-      ctx.fillText('O OVERLORD-X9 caiu e o vírus foi apagado.', cx, 96);
+      ctx.fillText('O vírus foi apagado da reserva.', cx, 96);
       ctx.fillText('KAI-4 restaurou o Protocolo Verde da reserva.', cx, 109);
       this.neonText('PONTUAÇÃO FINAL  ' + Game.score, cx, 146, 18, '#fff4c8', '#ffb02e');
       const st2 = Game.stats;
