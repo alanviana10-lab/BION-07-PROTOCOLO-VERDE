@@ -24,6 +24,16 @@ FEATURES
 - 3 difficulty levels: Rookie, Veteran and Overload
 - Every strong boss attack is telegraphed: watch, learn and dodge
 - Playable on mobile (touch controls) and PC, in English and Portuguese
+- Original synthwave soundtrack generated live in the game, with a different melody in every sector
+
+WHAT'S NEW IN v2.1.0 (VISUAL & AUDIO UPDATE)
+- New lighting: neon glow, atmospheric fog, light shafts and foreground layers for more depth
+- Redesigned enemies with more detail and animation, plus heavier, more armored bosses
+- Wounded bosses now spark and smoke, and explosions have shockwaves
+- Unique ground textures for every sector
+- New HUD with a segmented boss health bar
+- Remastered audio: reverb, echo, punchier drums and new melodies in every track
+- Glow turns itself off on slower phones to keep the game smooth
 
 CONTROLS
 WASD / Arrow keys: move, aim and crouch
@@ -36,3 +46,7 @@ Mobile: on-screen joystick and FIRE, JUMP, BOMB and DASH buttons
 
 GENRE: Action
 TAGS: shooter, platformer, robots, mech, 2d, retro, run-and-gun, boss-battle, sci-fi, neon
+
+DEVLOG / UPDATE POST (optional, for "Post a devlog")
+Title: v2.1.0 – Visual & Audio Update
+Text: BION-07 just got a big visual and audio upgrade! New lighting with neon glow, fog and light shafts, redesigned enemies and bosses, unique ground textures in every sector, a new HUD and a remastered synthwave soundtrack with new melodies. On slower phones the glow turns itself off so the game stays smooth. Thanks for playing!
