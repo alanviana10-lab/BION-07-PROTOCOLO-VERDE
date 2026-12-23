@@ -850,8 +850,11 @@ const Render = {
         if (this.upT < 12) this.minQ = this.quality + 1;                 // a subida não se sustentou: não tenta de novo
         if (!this.dropMs) this.dropMs = this.fEma;
         this.setQuality(this.quality + 1);
-      } else if (this.dropMs && this.fEma > this.dropMs * 0.85) {        // baixar não adiantou (ex.: economia de bateria a 30 fps)
-        this.lockQ = true; this.setQuality(C.startQualityLayers);
+      } else if (this.dropMs) {
+        // travado em ~30 fps antes e depois (economia de bateria): resolução baixa não ajuda, volta ao nível inicial
+        const cap = (ms) => ms > 32 && ms < 35;
+        this.lockQ = true;
+        if (LAYERED && cap(this.fEma) && cap(this.dropMs)) this.setQuality(C.startQualityLayers);
       }
       return;
     }
