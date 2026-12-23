@@ -66,10 +66,14 @@ Fonts.load();
 
 /* ===================== CONFIG (balanceamento) ===================== */
 const CONFIG = {
-  version: 'v2.1.1',
+  version: 'v2.1.2',
   phasesAvailable: 6,   // fases já implementadas
   world: { height: 360, minW: 480, maxW: 800, portraitW: 480, gravity: 1500, maxFall: 720, groundY: 300 },
-  render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25 },
+  render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25,
+    // níveis de qualidade automáticos: 0 = tudo · 1 = sem bloom · 2 e 3 = sem camadas extras de tela cheia
+    qualityDpr: [2, 1.5, 1.15, 0.9], startQualityAndroid: 1,
+    slowMs: 20.5, slowTime: 0.8,   // quadro médio acima de slowMs por slowTime segundos: desce um nível
+    minFrameMs: 10 },              // telas de 120/144 Hz: desenha no máximo ~60-72 quadros por segundo
   // Dificuldade atual (seleção chega na Etapa 3). Etapa 1 usa "veterano".
   difficulty: {
     recruta:    { hp: 8, speedMul: 0.85, fireMul: 0.70, scoreMul: 1, enemyHpMul: 1.0,  bossHpMul: 0.8,  startBombs: 12 },
@@ -783,7 +787,7 @@ const View = {
     const W = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
     const H = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
     this.W = W; this.H = H;
-    this.dpr = Math.min(FX.reduced() ? CONFIG.render.reducedDpr : CONFIG.render.maxDpr, window.devicePixelRatio || 1);
+    this.dpr = Math.min(CONFIG.render.qualityDpr[Render.quality], FX.reduced() ? CONFIG.render.reducedDpr : CONFIG.render.maxDpr, window.devicePixelRatio || 1);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     canvas.width = Math.round(W * this.dpr); canvas.height = Math.round(H * this.dpr);
     this.readSafe();
@@ -813,6 +817,19 @@ const View = {
 };
 
 const Render = {
+  quality: BION_PLATFORM === 'android' ? CONFIG.render.startQualityAndroid : 0, fEma: 0, slowT: 0, settleT: 1,
+  // mede o tempo real entre quadros e baixa a qualidade enquanto o aparelho não acompanhar
+  autoQuality(raw) {
+    const C = CONFIG.render, s = raw / 1000;
+    if (raw <= 0 || raw > 700) { this.settleT = 0.5; return; }           // voltou de segundo plano
+    if (this.settleT > 0) { this.settleT -= Math.min(s, 0.1); this.fEma = 0; this.slowT = 0; return; }
+    this.fEma = this.fEma ? this.fEma * 0.9 + raw * 0.1 : raw;
+    if (this.fEma <= C.slowMs) { this.slowT = 0; return; }
+    this.slowT += s;
+    if (this.slowT < C.slowTime || this.quality >= C.qualityDpr.length - 1) return;
+    this.quality++; this.settleT = 0.6;
+    View.resize();
+  },
   TW: 800, bgFar: null, bgMid: null, flies: [], skyGrad: null, groundGrad: null,
   makeLayer(drawFn, seed) {
     const r = Math.min(CONFIG.render.maxBgRes, View.scale * View.dpr);
@@ -821,7 +838,31 @@ const Render = {
     const g = c.getContext('2d');
     g.scale(r, r);
     drawFn(g, Util.mulberry(seed));
+    c.spans = this.findSpans(c);
     return c;
+  },
+  // faixas verticais com conteúdo: as partes totalmente transparentes da camada não são pintadas
+  findSpans(img) {
+    const H = CONFIG.world.height, full = [[0, H]];
+    try {
+      const w = 400, c = document.createElement('canvas'); c.width = w; c.height = H;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, w, H);
+      const d = g.getImageData(0, 0, w, H).data, out = [], gap = 16;
+      for (let y = 0; y < H; y++) {
+        let on = false;
+        for (let i = y * w * 4 + 3, e = i + w * 4; i < e; i += 4) if (d[i]) { on = true; break; }
+        if (!on) continue;
+        const a = Math.max(0, y - 3), b = Math.min(H, y + 4), l = out[out.length - 1];
+        if (l && a - l[1] < gap) l[1] = b; else out.push([a, b]);
+      }
+      return out;
+    } catch (e) { return full; }
+  },
+  drawTiled(img, off) {
+    const TW = this.TW, k = img.height / CONFIG.world.height;
+    for (let x = off; x < View.viewW; x += TW)
+      for (const [a, b] of img.spans) ctx.drawImage(img, 0, a * k, img.width, (b - a) * k, x, a, TW, b - a);
   },
   // ---------- temas visuais por fase
   theme: 1,
@@ -960,6 +1001,7 @@ const Render = {
   },
   // raios de luz diagonais vindos da lua/estrela (aditivo, pulsando devagar)
   drawShafts(t) {
+    if (this.quality >= 2) return;
     const w = View.viewW, mx = w * 0.72, T = this.T();
     if (!this.shaftGrad) {
       const g = ctx.createLinearGradient(0, 40, 0, 330);
@@ -977,6 +1019,7 @@ const Render = {
   },
   // névoa atmosférica entre o fundo distante e o médio (dá profundidade)
   drawHaze() {
+    if (this.quality >= 2) return;
     if (!this.hazeGrad) {
       const s = this.T().sky, c = s[s.length - 1][1];
       const g = ctx.createLinearGradient(0, 140, 0, 300);
@@ -986,34 +1029,37 @@ const Render = {
     ctx.fillStyle = this.hazeGrad; ctx.fillRect(0, 140, View.viewW, 220);
   },
   drawFront(camX) {
-    if (!this.bgFront) return;
+    if (!this.bgFront || this.quality >= 2) return;
     const TW = this.TW, f = 1.35 * this.zoom();
     let off = -((camX * f) % TW); if (off > 0) off -= TW;
-    for (let x = off; x < View.viewW; x += TW) ctx.drawImage(this.bgFront, x, 0, TW, CONFIG.world.height);
+    this.drawTiled(this.bgFront, off);
   },
   // bloom barato: reduz a imagem, eleva ao quadrado (só o que brilha sobra), desfoca e soma de volta
   bloom() {
-    if (FX.reduced() || this.autoLow || window.__BION_NOBLOOM) return;
+    if (FX.reduced() || this.quality >= 1 || window.__BION_NOBLOOM) return;
     this.bFrame = (this.bFrame || 0) + 1;
     const bw = Math.max(64, Math.round(View.viewW / 4)), bh = 90;
-    if (!this.bc || this.bc.width !== bw) {
-      this.bc = document.createElement('canvas'); this.bc.width = bw; this.bc.height = bh; this.bg = this.bc.getContext('2d'); this.bFresh = false;
-      this.bc2 = document.createElement('canvas'); this.bc2.width = bw >> 1; this.bc2.height = bh >> 1; this.bg2 = this.bc2.getContext('2d');
+    if (!this.bc || this.bcW !== bw) {
+      // telas pequenas ficam fora da GPU no Chromium e obrigariam a copiar a imagem de volta a cada quadro:
+      // por isso são de 400x180 e usam só o canto superior esquerdo
+      this.bcW = bw;
+      this.bc = document.createElement('canvas'); this.bc.width = 400; this.bc.height = 180; this.bg = this.bc.getContext('2d'); this.bFresh = false;
+      this.bc2 = document.createElement('canvas'); this.bc2.width = 400; this.bc2.height = 180; this.bg2 = this.bc2.getContext('2d');
     }
     const g = this.bg, g2 = this.bg2, d = View.dpr;
     if (this.bFrame % 2 === 0 || this.bFresh !== true) {   // atualiza a textura do brilho a cada 2 quadros
     this.bFresh = true;
     g.globalCompositeOperation = 'copy';
     g.drawImage(canvas, View.gx * d, View.gy * d, View.gw * d, View.gh * d, 0, 0, bw, bh);
-    g.globalCompositeOperation = 'multiply'; g.drawImage(this.bc, 0, 0); g.drawImage(this.bc, 0, 0);
-    g2.globalCompositeOperation = 'copy'; g2.drawImage(this.bc, 0, 0, bw >> 1, bh >> 1);
+    g.globalCompositeOperation = 'multiply'; g.drawImage(this.bc, 0, 0, bw, bh, 0, 0, bw, bh); g.drawImage(this.bc, 0, 0, bw, bh, 0, 0, bw, bh);
+    g2.globalCompositeOperation = 'copy'; g2.drawImage(this.bc, 0, 0, bw, bh, 0, 0, bw >> 1, bh >> 1);
     // junta as duas escalas numa textura só (um único desenho em tela cheia)
-    g.globalCompositeOperation = 'copy'; g.globalAlpha = 0.6; g.drawImage(this.bc, 0, 0); g.globalAlpha = 1;
-    g.globalCompositeOperation = 'lighter'; g.drawImage(this.bc2, 0, 0, bw, bh); g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'copy'; g.globalAlpha = 0.6; g.drawImage(this.bc, 0, 0, bw, bh, 0, 0, bw, bh); g.globalAlpha = 1;
+    g.globalCompositeOperation = 'lighter'; g.drawImage(this.bc2, 0, 0, bw >> 1, bh >> 1, 0, 0, bw, bh); g.globalCompositeOperation = 'source-over';
     }
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter';
     const k = this.theme === 4 ? 0.55 : this.theme === 5 ? 0.8 : 1;
-    ctx.globalAlpha = 0.6 * k; ctx.drawImage(this.bc, 0, 0, View.viewW, 360);
+    ctx.globalAlpha = 0.6 * k; ctx.drawImage(this.bc, 0, 0, bw, bh, 0, 0, View.viewW, 360);
     ctx.restore();
   },
   buildGlacier() {
@@ -1342,6 +1388,7 @@ const Render = {
   groundScreenY() { return (CONFIG.world.groundY - this.camTop()) * this.zoom(); },
   // vinheta: escurece levemente as bordas (cache por tamanho de tela)
   drawVignette() {
+    if (this.quality >= 2) return;
     const w = View.viewW;
     if (!this.vig || this.vigW !== w) {
       const g = ctx.createRadialGradient(w / 2, 175, 120, w / 2, 175, Math.max(w, 360) * 0.72);
@@ -1369,7 +1416,7 @@ const Render = {
     const TW = this.TW;
     let off = -((camX * factor) % TW);
     if (off > 0) off -= TW;
-    for (let x = off; x < View.viewW; x += TW) ctx.drawImage(img, x, 0, TW, CONFIG.world.height);
+    this.drawTiled(img, off);
   },
   drawSky(t) {
     if (!this.skyGrad) {
@@ -5923,8 +5970,8 @@ const UI = {
     const cx = View.viewW / 2;
     ctx.textAlign = 'center'; ctx.font = Fonts.title(900, 12);
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillText(String(Game.score).padStart(7, '0'), cx + 1, top + 13);
-    ctx.save(); ctx.shadowColor = 'rgba(255,190,60,0.7)'; ctx.shadowBlur = 6; ctx.fillStyle = '#ffe27a';
-    ctx.fillText(String(Game.score).padStart(7, '0'), cx, top + 12); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,190,60,0.22)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeText(String(Game.score).padStart(7, '0'), cx, top + 12);
+    ctx.fillStyle = '#ffe27a'; ctx.fillText(String(Game.score).padStart(7, '0'), cx, top + 12);
     ctx.font = '7px monospace'; ctx.fillStyle = '#c9b46a'; ctx.fillText('PONTOS', cx, top + 21);
     { const pu = Game.chipPulse > 0 ? 1 + Game.chipPulse : 1;
       this.chipIcon(cx + 50, top + 8, 4.5 * pu, 0);
@@ -6344,7 +6391,7 @@ const UI = {
     });
   },
   veil(a) { ctx.fillStyle = `rgba(2,4,12,${a})`; ctx.fillRect(0, 0, View.viewW, 360); },
-  version() { ctx.textAlign = 'right'; ctx.font = Fonts.ui(600, 10); ctx.fillStyle = '#6f8a99'; ctx.fillText(CONFIG.version, View.viewW - 10, 350); },
+  version() { ctx.textAlign = 'right'; ctx.font = Fonts.ui(600, 10); ctx.fillStyle = '#6f8a99'; ctx.fillText(CONFIG.version + (BION_PLATFORM === 'android' && Render.fEma ? ' · ' + Math.round(1000 / Render.fEma) + ' fps · Q' + Render.quality : ''), View.viewW - 10, 350); },
   fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   drawOverlay(t) {
     const cx = View.viewW / 2, st = Game.state;
@@ -6740,14 +6787,12 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (!lastT) lastT = now;
   const raw = now - lastT;
-  const dt = Math.min(raw / 1000, 1 / 30);
+  if (raw > 0 && raw < CONFIG.render.minFrameMs) return;
   lastT = now;
-  // qualidade automática: se o aparelho não sustenta ~48 fps jogando, desliga o brilho (bloom)
-  if (!Render.autoLow && Game.isPlaying() && !Game.paused && raw > 0 && raw < 200) {
-    Render.fEma = Render.fEma ? Render.fEma * 0.97 + raw * 0.03 : raw;
-    if (Render.fEma > 21) { Render.slowT = (Render.slowT || 0) + raw / 1000; if (Render.slowT > 4) Render.autoLow = true; } else Render.slowT = 0;
-  }
-  Game.update(dt);
+  Render.autoQuality(raw);
+  // aparelho lento: vários passos curtos por quadro, para o jogo nunca ficar em câmera lenta
+  const total = Math.min(raw / 1000, 0.12), n = Math.max(1, Math.ceil(total * 30 - 0.01));
+  for (let i = 0; i < n; i++) Game.update(total / n);
   Game.draw();
 }
 
