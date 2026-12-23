@@ -25,6 +25,8 @@
   }
   body { position: fixed; inset: 0; height: 100vh; height: 100dvh; }
   #game { position: fixed; left: 0; top: 0; display: block; touch-action: none; outline: none; }
+  #bg { position: fixed; left: 0; top: 0; overflow: hidden; pointer-events: none; contain: strict; }
+  #bg canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   #sa {
     position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
     padding-top: env(safe-area-inset-top, 0px);
@@ -35,6 +37,7 @@
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"></div>
 <canvas id="game" tabindex="0"></canvas>
 <div id="sa"></div>
 <!--PLATFORM_SDK-->
@@ -71,12 +74,15 @@ Fonts.load();
 
 /* ===================== CONFIG (balanceamento) ===================== */
 const CONFIG = {
-  version: 'v2.1.2',
+  version: 'v2.2.0',
   phasesAvailable: 6,   // fases já implementadas
   world: { height: 360, minW: 480, maxW: 800, portraitW: 480, gravity: 1500, maxFall: 720, groundY: 300 },
   render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25,
     // níveis de qualidade automáticos: 0 = tudo · 1 = sem bloom · 2 e 3 = sem camadas extras de tela cheia
-    qualityDpr: [2, 1.5, 1.15, 0.9], startQualityAndroid: 1,
+    qualityDpr: [2, 1.5, 1.15, 0.9],
+    // celular/app: o cenário fica em camadas da GPU (sempre nítido) e só a resolução dos personagens varia
+    layerDpr: [2.25, 1.8, 1.4, 1], layerRes: 2.25, startQualityLayers: 1,
+    okMs: 18, okTime: 5,           // fluido por okTime segundos: tenta subir um nível
     slowMs: 20.5, slowTime: 0.8,   // quadro médio acima de slowMs por slowTime segundos: desce um nível
     minFrameMs: 10 },              // telas de 120/144 Hz: desenha no máximo ~60-72 quadros por segundo
   // Dificuldade atual (seleção chega na Etapa 3). Etapa 1 usa "veterano".
@@ -757,7 +763,9 @@ const Music = {
 
 /* ============================ View / Render ============================ */
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d', { alpha: false });
+// cenário em camadas separadas do canvas do jogo (telas de toque e app Android): ver Layers
+const LAYERED = BION_PLATFORM === 'android' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+const ctx = canvas.getContext('2d', { alpha: LAYERED });
 // textos antigos em "monospace" viram a fonte de interface (Rajdhani), um pouco maior
 {
   const proto = Object.getPrototypeOf(ctx), d = Object.getOwnPropertyDescriptor(proto, 'font');
@@ -787,14 +795,19 @@ const View = {
       this.safe = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
     } catch (e) { this.safe = { t: 0, r: 0, b: 0, l: 0 }; }
   },
+  // só a resolução do canvas (barato: não refaz os cenários)
+  applyDpr() {
+    const C = CONFIG.render, q = Render.quality;
+    this.dpr = Math.min(LAYERED ? C.layerDpr[q] : Math.min(C.qualityDpr[q], C.maxDpr), FX.reduced() ? C.reducedDpr : 9, window.devicePixelRatio || 1);
+    canvas.width = Math.round(this.W * this.dpr); canvas.height = Math.round(this.H * this.dpr);
+  },
   resize() {
     const vv = window.visualViewport;
     const W = Math.max(1, Math.round(vv ? vv.width : window.innerWidth));
     const H = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
     this.W = W; this.H = H;
-    this.dpr = Math.min(CONFIG.render.qualityDpr[Render.quality], FX.reduced() ? CONFIG.render.reducedDpr : CONFIG.render.maxDpr, window.devicePixelRatio || 1);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-    canvas.width = Math.round(W * this.dpr); canvas.height = Math.round(H * this.dpr);
+    this.applyDpr();
     this.readSafe();
     const WH = CONFIG.world.height, cw = CONFIG.world;
     this.portrait = H > W;
@@ -822,22 +835,40 @@ const View = {
 };
 
 const Render = {
-  quality: BION_PLATFORM === 'android' ? CONFIG.render.startQualityAndroid : 0, fEma: 0, slowT: 0, settleT: 1,
-  // mede o tempo real entre quadros e baixa a qualidade enquanto o aparelho não acompanhar
+  quality: LAYERED ? CONFIG.render.startQualityLayers : 0, fEma: 0, slowT: 0, okT: 0, settleT: 1, minQ: 0, dropMs: 0, upT: 99, lockQ: false,
+  setQuality(q) {
+    this.quality = q; this.settleT = 0.6; this.slowT = 0; this.okT = 0;
+    if (LAYERED) View.applyDpr(); else View.resize();
+  },
+  // mede o tempo real entre quadros: baixa a qualidade se o aparelho não acompanha e volta a subir se sobra folga
   autoQuality(raw) {
-    const C = CONFIG.render, s = raw / 1000;
+    const C = CONFIG.render, s = raw / 1000, last = C.qualityDpr.length - 1;
     if (raw <= 0 || raw > 700) { this.settleT = 0.5; return; }           // voltou de segundo plano
+    this.upT += s;
     if (this.settleT > 0) { this.settleT -= Math.min(s, 0.1); this.fEma = 0; this.slowT = 0; return; }
     this.fEma = this.fEma ? this.fEma * 0.9 + raw * 0.1 : raw;
-    if (this.fEma <= C.slowMs) { this.slowT = 0; return; }
-    this.slowT += s;
-    if (this.slowT < C.slowTime || this.quality >= C.qualityDpr.length - 1) return;
-    this.quality++; this.settleT = 0.6;
-    View.resize();
+    if (this.lockQ) return;
+    if (this.fEma > C.slowMs) {
+      this.okT = 0; this.slowT += s;
+      if (this.slowT < C.slowTime) return;
+      if (this.quality < last) {
+        if (this.upT < 12) this.minQ = this.quality + 1;                 // a subida não se sustentou: não tenta de novo
+        if (!this.dropMs) this.dropMs = this.fEma;
+        this.setQuality(this.quality + 1);
+      } else if (this.dropMs && this.fEma > this.dropMs * 0.85) {        // baixar não adiantou (ex.: economia de bateria a 30 fps)
+        this.lockQ = true; this.setQuality(C.startQualityLayers);
+      }
+      return;
+    }
+    this.slowT = 0;
+    if (!LAYERED || this.fEma > C.okMs || this.quality <= this.minQ) { this.okT = 0; return; }
+    this.okT += s;
+    if (this.okT > C.okTime) { this.upT = 0; this.dropMs = 0; this.setQuality(this.quality - 1); }
   },
+  layerRes() { return LAYERED ? Math.min(CONFIG.render.layerRes, View.scale * (window.devicePixelRatio || 1)) : View.scale * View.dpr; },
   TW: 800, bgFar: null, bgMid: null, flies: [], skyGrad: null, groundGrad: null,
   makeLayer(drawFn, seed) {
-    const r = Math.min(CONFIG.render.maxBgRes, View.scale * View.dpr);
+    const r = Math.min(CONFIG.render.maxBgRes, this.layerRes());
     const c = document.createElement('canvas');
     c.width = Math.ceil(this.TW * r); c.height = Math.ceil(CONFIG.world.height * r);
     const g = c.getContext('2d');
@@ -905,6 +936,7 @@ const Render = {
     this.groundPat = this.makePattern(96, 60, (g, rnd) => this.paintGround(g, rnd, false), 700 + this.theme);
     this.blockPat = this.makePattern(64, 48, (g, rnd) => this.paintGround(g, rnd, true), 800 + this.theme);
     this.skyGrad = null; this.groundGrad = null; this.shaftGrad = null; this.hazeGrad = null;
+    if (LAYERED) Layers.build();
   },
   // ---------- primeiro plano: silhuetas escuras e desfocadas que passam na frente da câmera (profundidade)
   buildFront(g, rnd) {
@@ -949,7 +981,7 @@ const Render = {
   // textura repetida (em alta resolução, mapeada de volta para unidades do mundo)
   makePattern(w, h, fn, seed) {
     try {
-      const r = Math.min(CONFIG.render.maxBgRes, Math.max(1, View.scale * View.dpr));
+      const r = Math.min(CONFIG.render.maxBgRes, Math.max(1, this.layerRes()));
       const c = document.createElement('canvas'); c.width = Math.ceil(w * r); c.height = Math.ceil(h * r);
       const g = c.getContext('2d'); g.scale(r, r); fn(g, Util.mulberry(seed));
       const pat = ctx.createPattern(c, 'repeat');
@@ -1034,14 +1066,14 @@ const Render = {
     ctx.fillStyle = this.hazeGrad; ctx.fillRect(0, 140, View.viewW, 220);
   },
   drawFront(camX) {
-    if (!this.bgFront || this.quality >= 2) return;
+    if (!this.bgFront || this.quality >= (LAYERED ? 3 : 2)) return;
     const TW = this.TW, f = 1.35 * this.zoom();
     let off = -((camX * f) % TW); if (off > 0) off -= TW;
     this.drawTiled(this.bgFront, off);
   },
   // bloom barato: reduz a imagem, eleva ao quadrado (só o que brilha sobra), desfoca e soma de volta
   bloom() {
-    if (FX.reduced() || this.quality >= 1 || window.__BION_NOBLOOM) return;
+    if (LAYERED || FX.reduced() || this.quality >= 1 || window.__BION_NOBLOOM) return;
     this.bFrame = (this.bFrame || 0) + 1;
     const bw = Math.max(64, Math.round(View.viewW / 4)), bh = 90;
     if (!this.bc || this.bcW !== bw) {
@@ -1393,7 +1425,7 @@ const Render = {
   groundScreenY() { return (CONFIG.world.groundY - this.camTop()) * this.zoom(); },
   // vinheta: escurece levemente as bordas (cache por tamanho de tela)
   drawVignette() {
-    if (this.quality >= 2) return;
+    if (LAYERED || this.quality >= 2) return;
     const w = View.viewW;
     if (!this.vig || this.vigW !== w) {
       const g = ctx.createRadialGradient(w / 2, 175, 120, w / 2, 175, Math.max(w, 360) * 0.72);
@@ -1458,6 +1490,93 @@ const Render = {
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
+  }
+};
+
+/* ============================ Camadas do cenário (GPU) ============================
+   O cenário não muda de um quadro para o outro, só desliza. Em vez de repintá-lo no canvas,
+   cada camada é desenhada uma vez, em alta resolução e já com brilho, névoa, raios de luz e
+   vinheta embutidos; depois o navegador apenas a desloca (transform), o que é quase de graça. */
+const Layers = {
+  root: document.getElementById('bg'), list: [],
+  canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; },
+  // brilho embutido: isola as partes claras e soma uma cópia desfocada por cima
+  glow(img, k) {
+    const w = 400, h = 180, c = this.canvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
+    const im = g.getImageData(0, 0, w, h), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]) / 255, a = d[i + 3] / 255; d[i + 3] = 255 * a * Math.min(1, Math.max(0, m - 0.22) * 1.6); }
+    g.putImageData(im, 0, 0);
+    const o = img.getContext('2d'); o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'lighter'; o.imageSmoothingEnabled = true;
+    for (const [q, a] of [[2, 0.55], [5, 0.5], [12, 0.45]]) {
+      const b = this.canvas(w / q, h / q), bg = b.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(c, 0, 0, b.width, b.height);
+      o.globalAlpha = a * k; o.drawImage(b, 0, 0, img.width, img.height);
+    }
+    o.restore();
+  },
+  haze(g, w, op) {
+    const s = Render.T().sky, c = s[s.length - 1][1], gr = g.createLinearGradient(0, 140, 0, 300);
+    gr.addColorStop(0, c + '00'); gr.addColorStop(1, c + '99');
+    g.globalCompositeOperation = op; g.fillStyle = gr; g.fillRect(0, 140, w, 260); g.globalCompositeOperation = 'source-over';
+  },
+  sky(r) {
+    const w = View.viewW, T = Render.T(), c = this.canvas(w * r, 360 * r), g = c.getContext('2d'); g.scale(r, r);
+    const sg = g.createLinearGradient(0, 0, 0, 360); for (const [k, col] of T.sky) sg.addColorStop(k, col);
+    g.fillStyle = sg; g.fillRect(0, 0, w, 360);
+    const rnd = Util.mulberry(90 + Render.theme), mx = w * 0.72, my = 70;
+    // estrelas
+    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${T.moonCore},${0.12 + rnd() * 0.4})`; const z = 0.4 + rnd() * 0.7; g.beginPath(); g.arc(rnd() * w, rnd() * 190, z, 0, 6.28); g.fill(); }
+    // lua com halo suave e crateras
+    g.globalCompositeOperation = 'lighter';
+    const halo = g.createRadialGradient(mx, my, 10, mx, my, 170);
+    halo.addColorStop(0, `rgba(${T.moon},0.34)`); halo.addColorStop(0.35, `rgba(${T.moon},0.12)`); halo.addColorStop(1, `rgba(${T.moon},0)`);
+    g.fillStyle = halo; g.fillRect(mx - 170, 0, 340, 260);
+    const disc = g.createRadialGradient(mx - 9, my - 9, 3, mx, my, 27);
+    disc.addColorStop(0, `rgba(${T.moonCore},0.75)`); disc.addColorStop(1, `rgba(${T.moonCore},0.28)`);
+    g.fillStyle = disc; g.beginPath(); g.arc(mx, my, 26, 0, 6.28); g.fill();
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(10,6,30,0.16)';
+    for (const [x, y, q] of [[-9, 6, 5], [8, -7, 4], [6, 11, 3], [-4, -13, 2.6], [15, 4, 2.4]]) { g.beginPath(); g.arc(mx + x, my + y, q, 0, 6.28); g.fill(); }
+    // raios de luz
+    g.globalCompositeOperation = 'lighter';
+    const oy = Render.groundScreenY() - 300, sh = g.createLinearGradient(0, 40, 0, 330);
+    sh.addColorStop(0, `rgba(${T.moonCore},0.11)`); sh.addColorStop(1, `rgba(${T.moonCore},0)`);
+    g.save(); g.translate(0, oy); g.fillStyle = sh;
+    for (let i = 0; i < 4; i++) { const x0 = mx - 30 + i * 22, sp = 70 + i * 40, sk = -120 - i * 60; g.globalAlpha = 0.45 + (i % 2) * 0.25; g.beginPath(); g.moveTo(x0, 60); g.lineTo(x0 + 10 + i * 4, 60); g.lineTo(x0 + sk + sp, 340); g.lineTo(x0 + sk, 340); g.closePath(); g.fill(); }
+    g.globalAlpha = 1; this.haze(g, w, 'source-over'); g.restore();
+    // vinheta
+    const v = g.createRadialGradient(w / 2, 175, 120, w / 2, 175, Math.max(w, 360) * 0.72);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = v; g.fillRect(0, 0, w, 360);
+    c.style.width = View.gw + 'px'; c.style.height = View.gh + 'px';
+    return c;
+  },
+  build() {
+    const s = View.scale, TW = Render.TW, r = Math.min(CONFIG.render.maxBgRes, Render.layerRes()), st = this.root.style;
+    st.left = View.gx + 'px'; st.top = View.gy + 'px'; st.width = View.gw + 'px'; st.height = View.gh + 'px';
+    this.list = []; const els = [this.sky(r)], k = Render.theme === 4 ? 0.5 : Render.theme === 5 ? 0.75 : 1;
+    for (const [img, f] of [[Render.bgFar, 0.15], [Render.bgMid, 0.4]]) {
+      this.glow(img, Render.theme === 5 && f === 0.15 ? 0.2 : k);
+      if (f === 0.15) this.haze(img.getContext('2d'), TW, 'source-atop');
+      for (const [a, b] of Render.findSpans(img)) {      // só as faixas com desenho, duas cópias lado a lado
+        const q = img.height / 360, sy = Math.floor(a * q), hh = Math.min(img.height, Math.ceil(b * q)) - sy;
+        const pad = sy === 0 ? Math.ceil(40 * q) : 0;   // o que nasce no topo (cipós, vigas) é prolongado até a borda da tela
+        const c = this.canvas(img.width * 2, hh + pad), g = c.getContext('2d');
+        for (const x of [0, img.width]) {
+          if (pad) g.drawImage(img, 0, 2, img.width, 1, x, 0, img.width, pad);
+          g.drawImage(img, 0, sy, img.width, hh, x, pad, img.width, hh);
+        }
+        c.style.width = TW * 2 * s + 'px'; c.style.height = (hh + pad) / q * s + 'px';
+        els.push(c); this.list.push({ el: c, f, y: (sy - pad) / q });
+      }
+    }
+    this.root.replaceChildren(...els);
+    Render.bgFar = Render.bgMid = null;   // já estão nas camadas: libera memória
+  },
+  update(camX) {
+    const s = View.scale, TW = Render.TW, oy = Render.groundScreenY() - 300;
+    for (const l of this.list) {
+      let x = (camX * l.f) % TW; if (x < 0) x += TW;
+      l.el.style.transform = `translate3d(${(-x * s).toFixed(2)}px,${((l.y + oy) * s).toFixed(2)}px,0)`;
+    }
   }
 };
 
@@ -5765,7 +5884,8 @@ const Game = {
   draw() {
     const t = this.time;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (LAYERED) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    else { ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     const k = View.scale * View.dpr;
     ctx.setTransform(k, 0, 0, k, View.gx * View.dpr, View.gy * View.dpr);
     ctx.save();
@@ -5774,14 +5894,16 @@ const Game = {
     const menu = this.inMenu();
     const camX = menu ? (t * 30) % 3000 : this.camX;
     const Z = Render.zoom(), TOP = Render.camTop();
-    Render.drawSky(t);
+    if (LAYERED) Layers.update(camX); else Render.drawSky(t);
     // camadas de fundo descem junto com o chão (que fica mais baixo com o zoom)
     ctx.save(); ctx.translate(0, Render.groundScreenY() - 300);
-    Render.drawLayer(Render.bgFar, 0.15, camX);
-    Render.drawShafts(t);
-    Render.drawHaze();
+    if (!LAYERED) {
+      Render.drawLayer(Render.bgFar, 0.15, camX);
+      Render.drawShafts(t);
+      Render.drawHaze();
+    }
     Render.drawFlies(camX * 0.6, t);
-    Render.drawLayer(Render.bgMid, 0.4, camX);
+    if (!LAYERED) Render.drawLayer(Render.bgMid, 0.4, camX);
     ctx.restore();
 
     let sx = 0, sy = 0;
@@ -6396,7 +6518,7 @@ const UI = {
     });
   },
   veil(a) { ctx.fillStyle = `rgba(2,4,12,${a})`; ctx.fillRect(0, 0, View.viewW, 360); },
-  version() { ctx.textAlign = 'right'; ctx.font = Fonts.ui(600, 10); ctx.fillStyle = '#6f8a99'; ctx.fillText(CONFIG.version + (BION_PLATFORM === 'android' && Render.fEma ? ' · ' + Math.round(1000 / Render.fEma) + ' fps · Q' + Render.quality : ''), View.viewW - 10, 350); },
+  version() { ctx.textAlign = 'right'; ctx.font = Fonts.ui(600, 10); ctx.fillStyle = '#6f8a99'; ctx.fillText(CONFIG.version + (LAYERED && Render.fEma ? ' · ' + Math.round(1000 / Render.fEma) + ' fps · Q' + Render.quality : ''), View.viewW - 10, 350); },
   fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   drawOverlay(t) {
     const cx = View.viewW / 2, st = Game.state;
