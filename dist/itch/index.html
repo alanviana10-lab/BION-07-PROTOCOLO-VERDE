@@ -66,7 +66,7 @@ Fonts.load();
 
 /* ===================== CONFIG (balanceamento) ===================== */
 const CONFIG = {
-  version: 'v2.1.0',
+  version: 'v2.1.1',
   phasesAvailable: 6,   // fases já implementadas
   world: { height: 360, minW: 480, maxW: 800, portraitW: 480, gravity: 1500, maxFall: 720, groundY: 300 },
   render: { maxDpr: 2, maxBgRes: 3, reducedDpr: 1.25 },
@@ -5808,7 +5808,7 @@ const UI = {
       { name: 'mute', x: rightEdge - tb * 2 - 8, y: ty, w: tb, h: tb },
       { name: 'full', x: rightEdge - tb * 3 - 16, y: ty, w: tb, h: tb }
     ];
-    if (Platform.isPortal()) this.top.pop();   // o portal já oferece tela cheia
+    if (Platform.isPortal() || Platform.name === 'android') this.top.pop();   // portal/app já são tela cheia
     const lastTop = this.top[this.top.length - 1];
     this.top.push({ name: 'lang', x: lastTop.x - tb - 8, y: ty, w: tb, h: tb });   // troca PT / EN
   },

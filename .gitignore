@@ -1,0 +1,3 @@
+dist/android-build/
+dist/*.idsig
+*.jks
